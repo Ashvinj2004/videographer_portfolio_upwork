@@ -231,7 +231,9 @@ body.is-ready .brand__name .ch{
   align-items:baseline;gap:var(--sp-4);
   width:100%;padding:var(--sp-2) var(--sp-1);
   text-align:left;overflow:hidden;
+  isolation:isolate;          /* own stacking context, so the wipe composites cleanly */
 }
+.row__num,.row__title,.row__year,.row__tag{position:relative;z-index:1}
 .row__num{
   font-size:var(--s-meta);color:var(--faint);
   font-variant-numeric:tabular-nums;
@@ -255,14 +257,15 @@ body.is-ready .brand__name .ch{
 }
 /* Wipes left to right, the way the eye reads the row. */
 .row__flood{
-  position:absolute;inset:0;background:#fff;z-index:-1;
+  position:absolute;inset:0;background:#fff;z-index:0;
   transform:scaleX(0);transform-origin:left center;
+  will-change:transform;
   /* fast-start curve: the white must reach the text before the text darkens */
-  transition:transform .42s var(--ease-out);
+  transition:transform .5s var(--ease-out);
 }
 @media (hover:hover){
   .row__btn:hover .row__flood{transform:scaleX(1)}
-  .row__btn:hover .row__title{transform:translateX(10px);color:#000}
+  .row__btn:hover .row__title{transform:translateX(8px);color:#000}
   .row__btn:hover .row__num,
   .row__btn:hover .row__year,
   .row__btn:hover .row__tag{color:rgba(0,0,0,.58)}
@@ -387,7 +390,7 @@ body.is-ready .portrait img{opacity:1;transform:none}
 body[data-panel="projects"] .portrait{opacity:.1;filter:grayscale(1)}
 /* Contact keeps him at full brightness — the photo is the point there. */
 
-.still{
+.still{will-change:opacity;
   position:absolute;inset:0;z-index:1;opacity:0;
   background-size:cover;background-position:center;
   filter:grayscale(.3) contrast(1.06);

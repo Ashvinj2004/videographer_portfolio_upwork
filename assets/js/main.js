@@ -136,7 +136,11 @@
      The width is locked first so the row cannot jitter mid-scramble. */
   var GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&*/-+";
 
-  var SCRAMBLE_MS = 340;   /* always lands inside the .42s white wipe */
+  /* Letter-scramble on project titles. Off: swapping glyphs frame by frame
+     fights the smooth wipe next to it, and proportional letters make the
+     line twitch. Set to true to bring it back. */
+  var SCRAMBLE_TITLES = false;
+  var SCRAMBLE_MS = 340;
 
   function stopScramble(el, finalText) {
     if (!el) return;
@@ -204,13 +208,22 @@
       list.appendChild(li);
     });
 
+    /* Warm the stills so the first hover on each row does not hitch while
+       the browser fetches the image mid-transition. */
+    PROJECTS.forEach(function (p) {
+      if (!p.poster) return;
+      var im = new Image();
+      im.decoding = "async";
+      im.src = p.poster;
+    });
+
     $$(".row__btn", list).forEach(function (btn) {
       var p = PROJECTS[+btn.getAttribute("data-i")];
 
       var titleEl = $(".row__title", btn);
 
       btn.addEventListener("pointerenter", function () {
-        if (titleEl) scramble(titleEl, p.title);
+        if (SCRAMBLE_TITLES && titleEl) scramble(titleEl, p.title);
         if (!still) return;
         if (p.poster) still.style.backgroundImage = 'url("' + p.poster + '")';
         still.classList.add("is-on");
