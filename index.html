@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chakib Kadi — Videographer &amp; Content Creator</title>
+<meta name="claude:search" content="A one-page cinematic portfolio for a professional videographer, on pure black with large light grotesk type and a cut-out portrait locked to the right. The left column switches between About, Projects and Contact without reloading, behind a white sheet that sweeps across. The Projects view is an index of film titles that flood white on hover and fade the matching still in behind the portrait, then open the video full width with its title. Built to win commissions, with a showreel button and a direct hire action.">
+<meta name="description" content="Chakib Kadi is a professional videographer and content creator. Brand films, commercials and documentary work. Watch the reel.">
+<meta name="theme-color" content="#000000">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Chakib Kadi — Videographer &amp; Content Creator">
+<meta property="og:description" content="Turning moments into stories. Turning visions into cinematic experiences.">
+<meta property="og:image" content="assets/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500&display=swap">
+<!-- Bump ?v= on these three whenever you edit them, so browsers that
+     already have the old copy pick up the change instead of a cache. -->
+<link rel="stylesheet" href="assets/css/style.css?v=6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Ctext x='16' y='22' font-family='Helvetica,Arial' font-size='15' fill='%23fff' text-anchor='middle'%3ECK%3C/text%3E%3C/svg%3E">
+
+<!-- Content is visible without JavaScript. This only enables the reveals. -->
+<script>document.documentElement.className += " js";</script>
+</head>
+
+<body data-panel="about" class="is-loading">
+
+<!-- Film grain. Off by default — add class "grain" to <body> to switch on. -->
+<div class="grain" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<div class="bar bar--top" aria-hidden="true"></div>
+<div class="bar bar--bottom" aria-hidden="true"></div>
+
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro__inner">
+    <span class="intro__name">Chakib Kadi</span>
+    <span class="intro__count" id="introCount">000</span>
+  </div>
+  <div class="intro__bar"><i id="introFill"></i></div>
+</div>
+
+<!-- White sheet that sweeps across when the panel changes -->
+<div class="flood" id="flood" aria-hidden="true"></div>
+
+<a class="skip" href="#panelAbout">Skip to content</a>
+
+<main class="stage">
+
+  <!-- ─────────── LEFT ─────────── -->
+  <div class="col col--left">
+
+    <nav class="nav" id="nav" aria-label="Sections">
+      <button class="nav__link is-active" data-go="about"    type="button"><span>About</span></button>
+      <button class="nav__link"           data-go="projects" type="button"><span>Projects</span></button>
+      <button class="nav__link"           data-go="contact"  type="button"><span>Contact</span></button>
+      <span class="nav__rule" id="navRule" aria-hidden="true"></span>
+    </nav>
+
+    <div class="body">
+
+    <header class="brand">
+      <p class="status" data-reveal style="--d:0" id="statusLine">Available for commissions</p>
+
+      <h1 class="brand__name" data-kinetic>Chakib Kadi</h1>
+
+      <p class="brand__role" data-reveal style="--d:2">Videographer and content creator</p>
+    </header>
+
+    <div class="panels" id="panels">
+
+      <!-- ABOUT -->
+      <section class="panel is-active" id="panelAbout" data-panel="about" aria-label="About">
+        <p class="lede" data-reveal style="--d:0">
+          Turning moments into stories.<br>
+          Turning visions into cinematic experiences.
+        </p>
+        <p data-reveal style="--d:1">
+          I believe every story deserves to be seen, felt and remembered. What
+          started as a creative vision has grown into a dedication to visual
+          storytelling, turning ordinary moments into powerful cinematic
+          experiences.
+        </p>
+        <p class="services" id="services" data-reveal style="--d:2"></p>
+      </section>
+
+      <!-- PROJECTS -->
+      <section class="panel" id="panelProjects" data-panel="projects" aria-label="Projects">
+        <ol class="index" id="projectIndex"></ol>
+      </section>
+
+      <!-- CONTACT -->
+      <section class="panel" id="panelContact" data-panel="contact" aria-label="Contact">
+        <p class="lede" data-reveal style="--d:0">
+          Have something worth filming?<br>
+          Tell me about it.
+        </p>
+        <p data-reveal style="--d:1">
+          Send a line about the project, the dates and what you have in mind.
+        </p>
+        <div class="contact" id="contactBlock" data-reveal style="--d:2"></div>
+      </section>
+
+    </div>
+    </div>
+
+    <div class="cta" id="cta">
+      <button class="btn btn--solid" id="hireBtn" type="button"><span>Start a project</span></button>
+      <button class="btn btn--ghost" id="reelBtn" type="button">
+        <span class="btn__play" aria-hidden="true"></span><span>Watch the reel</span>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ─────────── RIGHT ─────────── -->
+  <div class="col col--right" id="colRight">
+    <div class="portrait" id="portrait">
+      <img src="assets/img/chakib.png" alt="Chakib Kadi seated with a camera on a gimbal" width="491" height="968" fetchpriority="high">
+    </div>
+    <div class="still" id="still" aria-hidden="true">
+      <video id="stillVideo" muted loop playsinline preload="none"></video>
+    </div>
+  </div>
+
+</main>
+
+<div class="lb" id="lightbox" role="dialog" aria-modal="true" aria-label="Project video" hidden>
+  <button class="lb__close" id="lbClose" type="button" aria-label="Close video"><span></span><span></span></button>
+  <div class="lb__frame">
+    <div class="lb__media" id="lbMedia"></div>
+    <div class="lb__meta">
+      <h2 class="lb__title" id="lbTitle"></h2>
+      <p class="lb__sub" id="lbSub"></p>
+    </div>
+  </div>
+  <button class="lb__nav lb__nav--prev" id="lbPrev" type="button" aria-label="Previous project"></button>
+  <button class="lb__nav lb__nav--next" id="lbNext" type="button" aria-label="Next project"></button>
+</div>
+
+<script src="assets/js/data.js?v=6"></script>
+<script src="assets/js/main.js?v=6"></script>
+</body>
+</html>

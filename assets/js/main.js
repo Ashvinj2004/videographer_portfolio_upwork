@@ -1,0 +1,453 @@
+/* ══════════════════════════════════════════════════════════════
+   CHAKIB KADI — interaction layer
+   Vanilla JS, no dependencies.
+
+   Motion rules this file sticks to:
+     · transform and opacity only, never width/height/top/left
+     · one entrance per element, no stacked effects
+     · no custom cursor, no cursor follower, no parallax
+     · everything is visible if this script never runs
+   ══════════════════════════════════════════════════════════════ */
+(function () {
+  "use strict";
+
+  var $  = function (s, c) { return (c || document).querySelector(s); };
+  var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
+  var body = document.body;
+
+  var reduced  = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var isNarrow = function () { return window.matchMedia("(max-width:880px)").matches; };
+  var isShort  = function () { return window.matchMedia("(max-height:680px) and (min-width:881px)").matches; };
+
+  var PROJECTS = window.PROJECTS || [];
+  var SHOWREEL = window.SHOWREEL || null;
+  var CONTACT  = window.CONTACT  || {};
+  var SERVICES = window.SERVICES || [];
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  /* ── 1 · name, split for the entrance ──────────────────────── */
+  (function kineticType() {
+    var el = $("[data-kinetic]");
+    if (!el) return;
+    var text = el.textContent.trim();
+    el.textContent = "";
+    el.setAttribute("aria-label", text);
+    text.split("").forEach(function (ch, i) {
+      var s = document.createElement("span");
+      s.className = "ch";
+      s.style.setProperty("--i", i);
+      s.textContent = ch === " " ? "\u00A0" : ch;
+      s.setAttribute("aria-hidden", "true");
+      el.appendChild(s);
+    });
+  })();
+
+  /* ── 2 · content from data.js ──────────────────────────────── */
+  (function buildStatic() {
+    var sv = $("#services");
+    if (sv) {
+      if (SERVICES.length) {
+        /* written as a sentence, not a row of pills or a dot-separated string */
+        var list = SERVICES.slice();
+        var last = list.pop();
+        sv.textContent = list.join(", ") + (list.length ? " and " : "") + last + ".";
+      } else { sv.remove(); }
+    }
+
+    var status = $("#statusLine");
+    if (status) {
+      if (CONTACT.available === false) status.remove();
+      else if (CONTACT.availableText) status.textContent = CONTACT.availableText;
+    }
+
+    var wrap = $("#contactBlock");
+    if (!wrap) return;
+    var html = "";
+    if (CONTACT.email) {
+      html += '<a class="contact__line" href="mailto:' + esc(CONTACT.email) + '">' + esc(CONTACT.email) + "</a>";
+    }
+    if (CONTACT.phone) {
+      html += '<a class="contact__line" href="tel:' + esc(CONTACT.phone.replace(/\s+/g, "")) + '">' + esc(CONTACT.phone) + "</a>";
+    }
+    if (CONTACT.location) html += '<p class="contact__meta">' + esc(CONTACT.location) + "</p>";
+    if (CONTACT.socials && CONTACT.socials.length) {
+      html += '<div class="socials">' + CONTACT.socials.map(function (s) {
+        return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.label) + "</a>";
+      }).join("") + "</div>";
+    }
+    wrap.innerHTML = html;
+  })();
+
+  /* ── 3 · reveals ───────────────────────────────────────────── */
+  function ink(scope)   { $$("[data-reveal]", scope || document).forEach(function (el) { el.classList.add("is-inked"); }); }
+  function unink(scope) { $$("[data-reveal]", scope || document).forEach(function (el) { el.classList.remove("is-inked"); }); }
+
+  if ("IntersectionObserver" in window && !reduced) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) e.target.classList.add("is-inked"); });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    $$("[data-reveal]").forEach(function (el) { io.observe(el); });
+  } else {
+    ink();
+  }
+
+  /* ── 4 · intro ─────────────────────────────────────────────── */
+  var introEl = $("#intro");
+
+  (function intro() {
+    var count = $("#introCount");
+    var fill  = $("#introFill");
+    if (!introEl) return;
+
+    function finish() {
+      body.classList.remove("is-loading");
+      body.classList.add("is-ready", "is-cinema");
+      window.setTimeout(function () { if (introEl) introEl.remove(); }, 900);
+      remeasure();
+      window.setTimeout(function () { ink($(".panel.is-active")); ink($(".brand")); }, 220);
+    }
+
+    if (reduced) {
+      if (count) count.textContent = "100";
+      if (fill) fill.style.transform = "scaleX(1)";
+      finish();
+      return;
+    }
+
+    var n = 0;
+    var tick = window.setInterval(function () {
+      n += Math.max(1, Math.round((100 - n) * 0.085));
+      if (n >= 100) { n = 100; window.clearInterval(tick); window.setTimeout(finish, 300); }
+      if (count) count.textContent = n < 10 ? "00" + n : n < 100 ? "0" + n : "100";
+      if (fill)  fill.style.transform = "scaleX(" + (n / 100) + ")";
+    }, 25);
+  })();
+
+  /* ── 5 · project index ─────────────────────────────────────── */
+  var still      = $("#still");
+  var stillVideo = $("#stillVideo");
+
+  /* Title scramble: letters resolve left to right, like a credit roll.
+     The width is locked first so the row cannot jitter mid-scramble. */
+  var GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&*/-+";
+
+  var SCRAMBLE_MS = 340;   /* always lands inside the .42s white wipe */
+
+  function stopScramble(el, finalText) {
+    if (!el) return;
+    if (el._raf) { cancelAnimationFrame(el._raf); el._raf = null; }
+    el.textContent = finalText;
+  }
+
+  /* Driven by elapsed time, not frame count. Frame-counted animation drags
+     out on a slow or backgrounded tab, which made this read as broken. */
+  function scramble(el, finalText) {
+    if (reduced) return;
+    if (el._raf) { cancelAnimationFrame(el._raf); el._raf = null; }
+
+    if (!el._locked) {
+      el.style.minWidth = el.getBoundingClientRect().width + "px";
+      el._locked = true;
+    }
+
+    var chars = finalText.split("");
+    var n = chars.length;
+    var started = null;
+
+    function run(now) {
+      if (started === null) started = now;
+      var t = Math.min(1, (now - started) / SCRAMBLE_MS);
+
+      var out = "";
+      for (var i = 0; i < n; i++) {
+        var from = (i / n) * 0.7;          /* this letter starts churning */
+        var to   = from + 0.3;             /* and settles here           */
+        if (chars[i] === " " || t >= to)  out += chars[i];
+        else if (t >= from)               out += GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+        else                              out += chars[i];
+      }
+      el.textContent = out;
+
+      if (t < 1) el._raf = requestAnimationFrame(run);
+      else { el.textContent = finalText; el._raf = null; }
+    }
+
+    el._raf = requestAnimationFrame(run);
+  }
+
+  (function buildIndex() {
+    var list = $("#projectIndex");
+    if (!list) return;
+
+    if (!PROJECTS.length) {
+      list.innerHTML = '<li class="row"><p style="color:var(--muted);padding:12px 0">Projects coming soon.</p></li>';
+      return;
+    }
+
+    PROJECTS.forEach(function (p, i) {
+      var li = document.createElement("li");
+      li.className = "row";
+      li.innerHTML =
+        '<button class="row__btn" type="button" data-i="' + i + '" data-reveal style="--d:' + i + '" ' +
+          'aria-label="Play ' + esc(p.title) + (p.client ? " for " + esc(p.client) : "") + '">' +
+          '<span class="row__flood" aria-hidden="true"></span>' +
+          '<span class="row__num">' + String(i + 1).padStart(2, "0") + "</span>" +
+          '<span class="row__title">' + esc(p.title) + "</span>" +
+          '<span class="row__tag">' + esc([p.client, p.tags].filter(Boolean).join(", ")) + "</span>" +
+          '<span class="row__year">' + esc(p.year || "") + "</span>" +
+        "</button>";
+      list.appendChild(li);
+    });
+
+    $$(".row__btn", list).forEach(function (btn) {
+      var p = PROJECTS[+btn.getAttribute("data-i")];
+
+      var titleEl = $(".row__title", btn);
+
+      btn.addEventListener("pointerenter", function () {
+        if (titleEl) scramble(titleEl, p.title);
+        if (!still) return;
+        if (p.poster) still.style.backgroundImage = 'url("' + p.poster + '")';
+        still.classList.add("is-on");
+        if (stillVideo && p.preview && !reduced) {
+          if (stillVideo.getAttribute("src") !== p.preview) stillVideo.setAttribute("src", p.preview);
+          var pr = stillVideo.play();
+          if (pr && pr.catch) pr.catch(function () {});
+          stillVideo.classList.add("is-on");
+        }
+      });
+
+      btn.addEventListener("pointerleave", function () {
+        stopScramble(titleEl, p.title);   /* never leave a row mid-garble */
+        clearHover();
+      });
+      btn.addEventListener("click", function () { openLightbox(+btn.getAttribute("data-i")); });
+    });
+  })();
+
+  function clearHover() {
+    if (still) still.classList.remove("is-on");
+    if (stillVideo) { stillVideo.classList.remove("is-on"); stillVideo.pause(); }
+  }
+
+  /* ── 6 · panels, flood transition, nav ─────────────────────── */
+  var rule       = $("#navRule");
+  var links      = $$(".nav__link");
+  var panels     = $$(".panel");
+  var panelsWrap = $("#panels");
+  var flood      = $("#flood");
+
+  function placeRule() {
+    var active = $(".nav__link.is-active");
+    if (!active || !rule) return;
+    /* width is 1px in CSS, so scaleX doubles as the width */
+    rule.style.transform = "translateX(" + active.offsetLeft + "px) scaleX(" + active.offsetWidth + ")";
+  }
+
+  function sizePanels() {
+    if (!panelsWrap) return;
+    if (isNarrow() || isShort()) { panelsWrap.style.height = ""; return; }
+    var active = $(".panel.is-active", panelsWrap);
+    if (active) panelsWrap.style.height = active.scrollHeight + "px";
+  }
+
+  function remeasure() { sizePanels(); placeRule(); }
+
+  function swap(name) {
+    panels.forEach(function (p) {
+      var on = p.getAttribute("data-panel") === name;
+      p.classList.toggle("is-active", on);
+      if (!on) unink(p);
+    });
+    body.setAttribute("data-panel", name);
+    links.forEach(function (l) {
+      var on = l.getAttribute("data-go") === name;
+      l.classList.toggle("is-active", on);
+      l.setAttribute("aria-current", on ? "true" : "false");
+    });
+    remeasure();
+    window.requestAnimationFrame(function () { ink($(".panel.is-active")); });
+  }
+
+  function go(name, push) {
+    if (body.getAttribute("data-panel") === name) return;
+    clearHover();
+
+    if (flood && !reduced && !document.hidden) {
+      flood.classList.remove("is-in");
+      void flood.offsetWidth;
+      flood.classList.add("is-in");
+      window.setTimeout(function () { swap(name); }, 300);   /* swap under the sheet */
+    } else {
+      swap(name);
+    }
+
+    if (push !== false && history.replaceState) history.replaceState(null, "", "#" + name);
+  }
+
+  links.forEach(function (l) {
+    l.addEventListener("click", function () { go(l.getAttribute("data-go")); });
+  });
+
+  window.addEventListener("resize", remeasure);
+  window.addEventListener("orientationchange", remeasure);
+  window.addEventListener("load", remeasure);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
+  remeasure();
+
+  (function fromHash() {
+    var h = (location.hash || "").replace("#", "");
+    if (h === "projects" || h === "contact") { body.setAttribute("data-panel", ""); swap(h); }
+  })();
+
+  /* ── 7 · actions ───────────────────────────────────────────── */
+  var hireBtn = $("#hireBtn");
+  if (hireBtn) {
+    hireBtn.addEventListener("click", function () {
+      if (body.getAttribute("data-panel") === "contact") {
+        var mail = $("#contactBlock .contact__line");
+        if (mail) mail.click();
+      } else {
+        go("contact");
+      }
+    });
+  }
+
+  var reelBtn = $("#reelBtn");
+  if (reelBtn && SHOWREEL) reelBtn.addEventListener("click", function () { openLightbox(-1); });
+  else if (reelBtn) reelBtn.remove();
+
+  /* ── 7b · magnetic buttons and nav ─────────────────────────
+     The element is pulled toward the pointer, never the cursor
+     replaced. transform only, and off under reduced motion.     */
+  if (window.matchMedia("(hover: hover) and (pointer: fine)").matches && !reduced) {
+    $$(".btn, .nav__link").forEach(function (el) {
+      var isNav = el.classList.contains("nav__link");
+      /* Buttons move as a whole. Only the nav labels move inside their
+         hit area, because the active underline stays put. */
+      var mover = isNav ? ($("span", el) || el) : el;
+      var pullX = isNav ? 0.3 : 0.34;
+      var pullY = isNav ? 0.42 : 0.4;
+      var raf = null, tx = 0, ty = 0, cx = 0, cy = 0;
+
+      function loop() {
+        cx += (tx - cx) * 0.15;
+        cy += (ty - cy) * 0.15;
+        mover.style.transform = "translate(" + cx.toFixed(2) + "px," + cy.toFixed(2) + "px)";
+        if (Math.abs(tx - cx) > 0.1 || Math.abs(ty - cy) > 0.1) raf = requestAnimationFrame(loop);
+        else { raf = null; if (!tx && !ty) mover.style.transform = ""; }
+      }
+      function kick() { if (!raf) raf = requestAnimationFrame(loop); }
+
+      el.addEventListener("pointermove", function (e) {
+        var r = el.getBoundingClientRect();
+        tx = (e.clientX - (r.left + r.width / 2)) * pullX;
+        ty = (e.clientY - (r.top + r.height / 2)) * pullY;
+        kick();
+      });
+      el.addEventListener("pointerleave", function () { tx = 0; ty = 0; kick(); });
+    });
+  }
+
+  /* ── 8 · lightbox  (index -1 = showreel) ───────────────────── */
+  var lb      = $("#lightbox");
+  var lbMedia = $("#lbMedia");
+  var lbTitle = $("#lbTitle");
+  var lbSub   = $("#lbSub");
+  var lbClose = $("#lbClose");
+  var lbPrev  = $("#lbPrev");
+  var lbNext  = $("#lbNext");
+  var current = -2;
+  var lastFocus = null;
+
+  function itemAt(i) { return i === -1 ? SHOWREEL : PROJECTS[i]; }
+
+  /* Poster sits behind the player, so a blocked embed still shows
+     something real rather than a black box. */
+  function fallbackFor(p) {
+    var href = p.type === "youtube" ? "https://www.youtube.com/watch?v=" + encodeURIComponent(p.id)
+             : p.type === "vimeo"   ? "https://vimeo.com/" + encodeURIComponent(p.id)
+             : (p.src || "");
+    var where = p.type === "vimeo" ? "Vimeo" : p.type === "youtube" ? "YouTube" : "a new tab";
+    return '<div class="lb__fallback" style="background-image:url(\'' + esc(p.poster || "") + '\')">' +
+             (href ? '<a class="lb__out" href="' + esc(href) + '" target="_blank" rel="noopener">Watch on ' + where + "</a>" : "") +
+           "</div>";
+  }
+
+  function mediaFor(p) {
+    if (p.type === "youtube") {
+      return fallbackFor(p) +
+        '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(p.id) +
+        '?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="' + esc(p.title) +
+        '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>';
+    }
+    if (p.type === "vimeo") {
+      return fallbackFor(p) +
+        '<iframe src="https://player.vimeo.com/video/' + encodeURIComponent(p.id) +
+        '?autoplay=1&title=0&byline=0&portrait=0" title="' + esc(p.title) +
+        '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>';
+    }
+    return fallbackFor(p) +
+      '<video src="' + esc(p.src || "") + '" poster="' + esc(p.poster || "") +
+      '" controls autoplay muted playsinline preload="metadata"></video>';
+  }
+
+  function openLightbox(i) {
+    var p = itemAt(i);
+    if (!p || !lb) return;
+
+    lastFocus = document.activeElement;
+    current = i;
+
+    lbMedia.innerHTML = mediaFor(p);
+    lbTitle.textContent = p.title;
+    lbSub.textContent = [p.client, p.tags, p.year].filter(Boolean).join(", ");
+
+    var solo = (i === -1) || PROJECTS.length < 2;
+    if (lbPrev) lbPrev.hidden = solo;
+    if (lbNext) lbNext.hidden = solo;
+
+    lb.hidden = false;
+    void lb.offsetWidth;
+    lb.classList.add("is-on");
+    document.documentElement.style.overflow = "hidden";
+    if (lbClose) lbClose.focus();
+  }
+
+  function closeLightbox() {
+    if (!lb || lb.hidden) return;
+    lb.classList.remove("is-on");
+    window.setTimeout(function () { lb.hidden = true; lbMedia.innerHTML = ""; }, 400);
+    document.documentElement.style.overflow = "";
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  function step(dir) {
+    if (!PROJECTS.length) return;
+    var base = current < 0 ? 0 : current;
+    openLightbox((base + dir + PROJECTS.length) % PROJECTS.length);
+  }
+
+  if (lbClose) lbClose.addEventListener("click", closeLightbox);
+  if (lbPrev)  lbPrev.addEventListener("click", function () { step(-1); });
+  if (lbNext)  lbNext.addEventListener("click", function () { step(1); });
+  if (lb) lb.addEventListener("click", function (e) { if (e.target === lb) closeLightbox(); });
+
+  document.addEventListener("keydown", function (e) {
+    if (lb && !lb.hidden) {
+      if (e.key === "Escape")     closeLightbox();
+      if (e.key === "ArrowRight") step(1);
+      if (e.key === "ArrowLeft")  step(-1);
+      return;
+    }
+    if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (e.key === "1") go("about");
+    if (e.key === "2") go("projects");
+    if (e.key === "3") go("contact");
+  });
+})();

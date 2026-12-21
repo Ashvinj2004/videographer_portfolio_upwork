@@ -1,0 +1,10 @@
+# Internal working files — not for the public repo
+chakib.psd
+client-message.md
+design-reference.png
+
+# Tooling
+.claude/
+node_modules/
+.DS_Store
+Thumbs.db
