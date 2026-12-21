@@ -44,7 +44,11 @@
   --ease-out:cubic-bezier(.2,.8,.2,1);
   --ease-io:cubic-bezier(.65,0,.25,1);
 
-  --bar:clamp(20px,4vh,48px);
+  /* Was the letterbox height. The bars are gone — they were two hard black
+     strips laid over a page whose whole point is that everything dissolves
+     into the background, and the top one sat right on his head. Kept at zero
+     because the layout still measures against it. */
+  --bar:0px;
 }
 
 /* ── reset ──────────────────────────────────────────────────── */
@@ -99,17 +103,6 @@ body.grain .grain{
   position:fixed;inset:0;z-index:68;pointer-events:none;
   background:radial-gradient(118% 100% at 50% 44%, transparent 44%, rgba(0,0,0,.6) 100%);
 }
-
-/* ══ letterbox ════════════════════════════════════════════════ */
-.bar{
-  position:fixed;left:0;right:0;height:var(--bar);
-  background:#000;z-index:62;pointer-events:none;
-  transform:scaleY(0);
-  transition:transform 1s var(--ease-io);
-}
-.bar--top{top:0;transform-origin:top}
-.bar--bottom{bottom:0;transform-origin:bottom}
-body.is-cinema .bar{transform:scaleY(1)}
 
 /* ══ intro ════════════════════════════════════════════════════ */
 .intro{
@@ -396,9 +389,12 @@ body.is-ready .brand__name .ch{
 .portrait{
   position:absolute;
   right:clamp(0px,5vw,104px);
-  bottom:var(--bar);
+  bottom:0;
   width:auto;max-width:46vw;
-  height:calc(100dvh - var(--bar) * 2);
+  /* Headroom. The PSD sits him flush at the bottom with a gap of about 5.4%
+     of the frame above his head; filling the full height instead put his
+     hair on the very top edge, which reads as a crop. */
+  height:calc(100dvh - clamp(20px,5.4vh,64px));
   display:flex;align-items:flex-end;justify-content:flex-end;
   transition:opacity .6s var(--ease-out), filter .6s var(--ease-out);
 }
@@ -415,8 +411,11 @@ body.is-ready .portrait img{opacity:1;transform:none}
    against the glow on .stage behind. The portrait is a cut-out and the
    still carries its own mask, so neither needed one. */
 .col--right::after{content:none}
-body[data-panel="projects"] .portrait{opacity:.1;filter:grayscale(1)}
-/* Contact keeps him at full brightness — the photo is the point there. */
+/* He stays lit on Projects too. He only steps back once a row is actually
+   hovered and that project's still is fading in behind him — which is the
+   only moment something else needs the space. Browsers without :has simply
+   never dim him, which is the state we want by default anyway. */
+.col--right:has(.still.is-on) .portrait{opacity:.1;filter:grayscale(1)}
 
 .still{will-change:opacity;
   position:absolute;inset:0;z-index:1;opacity:0;
@@ -483,10 +482,8 @@ body[data-panel="projects"] .portrait{opacity:.1;filter:grayscale(1)}
   /* height:100% on html/body pins the scroll container, which leaves
      anything past the fold unreachable. Let the document grow instead. */
   html,body{height:auto;min-height:100%}
-  /* Letterbox bars are a desktop device. On a phone they just sit over the
-     top of his head, so they go. --bar collapses with them. */
-  body{overflow-y:visible;--bar:0px}
-  .bar{display:none}
+  /* The page scrolls here, so it cannot be pinned to the viewport height. */
+  body{overflow-y:visible}
   /* He keeps the same job he has on desktop: a figure standing in the right
      of the frame, bleeding off that edge and dissolving into the black, with
      the copy running past him. Not a banner stacked above the page.
@@ -673,5 +670,4 @@ body[data-panel="projects"] .portrait{opacity:.1;filter:grayscale(1)}
   }
   .js .cta,.js .nav{opacity:1;transform:none}
   .portrait img{opacity:1;transform:none}
-  .bar{transform:scaleY(1)}
 }
