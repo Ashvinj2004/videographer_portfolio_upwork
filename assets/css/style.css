@@ -520,15 +520,22 @@ body.is-ready .portrait img{opacity:1;transform:none}
      flat opacity drop over the whole photo. */
   .stage{
     display:block;height:auto;min-height:100dvh;
-    background:
-      radial-gradient(84% 48% at 78% 52%,
-        #282424 0%,
-        rgba(36,33,33,.6) 30%,
-        rgba(18,17,17,.26) 58%,
-        rgba(0,0,0,0) 86%),
-      var(--black);
-    background-attachment:fixed;
-    background-repeat:no-repeat;
+    background:var(--black);
+  }
+  /* The glow has to stay put while the page scrolls, because he is fixed and
+     it belongs behind him. background-attachment:fixed would be the obvious
+     way, but iOS Safari has never honoured it — it falls back to scrolling,
+     and the glow would drift off him on the one device this most matters on.
+     A fixed layer of its own does the same job everywhere. z-index 0 keeps
+     it under the portrait (1) and the text (3) inside .stage's context. */
+  .stage::before{
+    content:"";
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:radial-gradient(84% 48% at 78% 52%,
+      #282424 0%,
+      rgba(36,33,33,.6) 30%,
+      rgba(18,17,17,.26) 58%,
+      rgba(0,0,0,0) 86%);
   }
 
   .col--right{
