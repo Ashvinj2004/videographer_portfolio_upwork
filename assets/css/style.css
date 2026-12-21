@@ -479,6 +479,34 @@ body.is-ready .portrait img{opacity:1;transform:none}
 }
 
 @media (max-width:880px){
+  /* The PSD's greys were picked for a 1600px comp on flat black, read on a
+     monitor. On a phone the same values land on a lit photograph and get
+     read outdoors on a small screen, so they come out muddy. Everything
+     steps up a stop. The hierarchy is unchanged — it is the whole set that
+     moves, not individual lines — so it still reads as his design. */
+  :root{
+    --name:#fff;
+    --lede-c:#dedede;
+    --soft:#cfcfcf;
+    --muted:#a6a6a6;
+    --faint:#7d7d7d;
+  }
+  /* A dark halo, not a shadow: it keeps its own patch of black under each
+     letter where the copy passes over him, so the lift above is not fighting
+     his white shirt. Invisible against the background itself. */
+  .panel,.brand__name,.brand__role,.status,.nav,.cta,.index{
+    text-shadow:0 0 12px rgba(0,0,0,.72), 0 1px 3px rgba(0,0,0,.6);
+  }
+  /* Anywhere the text turns dark on a white fill, the halo would be a smudge
+     around it instead of a backing, so it comes straight back off. */
+  .btn--solid span,
+  .row__btn:active .row__num,.row__btn:active .row__title,
+  .row__btn:active .row__year,.row__btn:active .row__tag,
+  .row__btn:focus-visible .row__num,.row__btn:focus-visible .row__title,
+  .row__btn:focus-visible .row__year,.row__btn:focus-visible .row__tag{
+    text-shadow:none;
+  }
+
   /* height:100% on html/body pins the scroll container, which leaves
      anything past the fold unreachable. Let the document grow instead. */
   html,body{height:auto;min-height:100%}
