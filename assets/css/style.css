@@ -455,22 +455,52 @@ body[data-panel="projects"] .portrait{opacity:.1;filter:grayscale(1)}
   /* height:100% on html/body pins the scroll container, which leaves
      anything past the fold unreachable. Let the document grow instead. */
   html,body{height:auto;min-height:100%}
-  body{overflow-y:visible}
-  .stage{display:block;height:auto;min-height:100dvh}
-  .col--right{position:fixed;inset:0;z-index:1;pointer-events:none}
-  .portrait{right:-16%;width:auto;height:72dvh;max-width:none;opacity:.26}
-  .col--right::after{background:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.3) 34%,rgba(0,0,0,.93) 76%,#000 100%)}
-  body[data-panel="projects"] .portrait{opacity:.06}
-  body[data-panel="contact"] .portrait{opacity:.24}
+  /* Letterbox bars are a desktop device. On a phone they just sit over the
+     top of his head, so they go. --bar collapses with them. */
+  body{overflow-y:visible;--bar:0px}
+  .bar{display:none}
+  /* On a phone he is a real photo at the top, at full brightness, instead
+     of a dimmed wash behind the text. No text sits over him, so nothing
+     has to be faded to stay readable. */
+  .stage{display:flex;flex-direction:column;height:auto;min-height:100dvh}
+
+  .col--right{
+    order:1;
+    position:relative;inset:auto;
+    width:100%;
+    height:clamp(230px,38dvh,340px);
+    overflow:hidden;
+    pointer-events:none;
+    z-index:1;
+  }
+  .portrait{
+    position:absolute;
+    left:50%;right:auto;
+    bottom:auto;top:10px;
+    transform:translateX(-50%);
+    width:auto;max-width:none;
+    height:58dvh;                 /* overflows the band, so it crops below the knee */
+    opacity:1;filter:none;
+    display:block;
+  }
+  .portrait img{height:100%;width:auto;object-position:top center}
+  .col--right::after{
+    background:linear-gradient(to bottom,
+      transparent 0%, transparent 60%, rgba(0,0,0,.8) 88%, #000 100%);
+  }
+  body[data-panel="projects"] .portrait,
+  body[data-panel="contact"] .portrait{opacity:1;filter:none;transform:translateX(-50%)}
+  .still{display:none}
 
   .col--left{
-    position:relative;z-index:3;min-height:100dvh;
+    order:2;
+    position:relative;z-index:3;min-height:0;
     justify-content:flex-start;
-    padding-top:calc(10vh + var(--bar));
+    padding-top:var(--sp-6);
     padding-bottom:calc(var(--pad-y) + var(--bar));
   }
   .brand__name{white-space:normal;line-height:1.02}
-  .panels{min-height:auto;height:auto !important}
+  .panels{min-height:auto;height:auto !important;margin-top:var(--sp-6)}
   .panel{position:relative;inset:auto;display:none}
   .panel.is-active{display:block}
 
