@@ -235,12 +235,11 @@
     if (stillVideo) { stillVideo.classList.remove("is-on"); stillVideo.pause(); }
   }
 
-  /* ── 6 · panels, flood transition, nav ─────────────────────── */
+  /* ── 6 · panels, cross-dissolve transition, nav ───────────── */
   var rule       = $("#navRule");
   var links      = $$(".nav__link");
   var panels     = $$(".panel");
   var panelsWrap = $("#panels");
-  var flood      = $("#flood");
 
   function placeRule() {
     var active = $(".nav__link.is-active");
@@ -249,44 +248,64 @@
     rule.style.transform = "translateX(" + active.offsetLeft + "px) scaleX(" + active.offsetWidth + ")";
   }
 
+  /* The panels box sizes itself in CSS now. This only clears any inline
+     height left over from an earlier version. */
   function sizePanels() {
-    if (!panelsWrap) return;
-    if (isNarrow() || isShort()) { panelsWrap.style.height = ""; return; }
-    var active = $(".panel.is-active", panelsWrap);
-    if (active) panelsWrap.style.height = active.scrollHeight + "px";
+    if (panelsWrap && panelsWrap.style.height) panelsWrap.style.height = "";
   }
 
   function remeasure() { sizePanels(); placeRule(); }
 
+  var leaveTimer = null;
+
   function swap(name) {
+    var next = null;
+
     panels.forEach(function (p) {
-      var on = p.getAttribute("data-panel") === name;
-      p.classList.toggle("is-active", on);
-      if (!on) unink(p);
+      if (p.getAttribute("data-panel") === name) next = p;
     });
+    if (!next) return;
+
+    /* Settle the new panel's lines while it is still invisible, so the only
+       thing the eye sees is the panel itself dissolving across. */
+    ink(next);
+
+    panels.forEach(function (p) {
+      if (p === next) return;
+      if (p.classList.contains("is-active")) {
+        p.classList.remove("is-active");
+        p.classList.add("is-leaving");
+      }
+    });
+
+    next.classList.remove("is-leaving");
+    next.classList.add("is-active");
+
     body.setAttribute("data-panel", name);
     links.forEach(function (l) {
       var on = l.getAttribute("data-go") === name;
       l.classList.toggle("is-active", on);
       l.setAttribute("aria-current", on ? "true" : "false");
     });
+
     remeasure();
-    window.requestAnimationFrame(function () { ink($(".panel.is-active")); });
+
+    /* tidy up once the outgoing copy has finished drifting out */
+    if (leaveTimer) clearTimeout(leaveTimer);
+    leaveTimer = window.setTimeout(function () {
+      panels.forEach(function (p) {
+        if (p.classList.contains("is-leaving")) {
+          p.classList.remove("is-leaving");
+          unink(p);
+        }
+      });
+    }, 460);
   }
 
   function go(name, push) {
     if (body.getAttribute("data-panel") === name) return;
     clearHover();
-
-    if (flood && !reduced && !document.hidden) {
-      flood.classList.remove("is-in");
-      void flood.offsetWidth;
-      flood.classList.add("is-in");
-      window.setTimeout(function () { swap(name); }, 300);   /* swap under the sheet */
-    } else {
-      swap(name);
-    }
-
+    swap(name);
     if (push !== false && history.replaceState) history.replaceState(null, "", "#" + name);
   }
 
@@ -333,7 +352,13 @@
       var mover = isNav ? ($("span", el) || el) : el;
       var pullX = isNav ? 0.3 : 0.34;
       var pullY = isNav ? 0.42 : 0.4;
+      /* Capped below the gap between neighbours, so two buttons can never
+         slide into each other. See --sp-4 (16px) on .cta. */
+      var maxX  = isNav ? 10 : 6;
+      var maxY  = isNav ? 8  : 5;
       var raf = null, tx = 0, ty = 0, cx = 0, cy = 0;
+
+      function clamp(v, m) { return v < -m ? -m : v > m ? m : v; }
 
       function loop() {
         cx += (tx - cx) * 0.15;
@@ -346,8 +371,8 @@
 
       el.addEventListener("pointermove", function (e) {
         var r = el.getBoundingClientRect();
-        tx = (e.clientX - (r.left + r.width / 2)) * pullX;
-        ty = (e.clientY - (r.top + r.height / 2)) * pullY;
+        tx = clamp((e.clientX - (r.left + r.width / 2)) * pullX, maxX);
+        ty = clamp((e.clientY - (r.top + r.height / 2)) * pullY, maxY);
         kick();
       });
       el.addEventListener("pointerleave", function () { tx = 0; ty = 0; kick(); });

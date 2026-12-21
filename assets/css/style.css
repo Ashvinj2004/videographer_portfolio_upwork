@@ -118,20 +118,6 @@ body.is-cinema .bar{transform:scaleY(1)}
 }
 body.is-ready .intro{opacity:0;visibility:hidden;pointer-events:none}
 
-/* ══ flood sheet ══════════════════════════════════════════════ */
-.flood{
-  position:fixed;top:0;bottom:0;left:0;width:58vw;
-  background:#fff;z-index:58;pointer-events:none;
-  transform:scaleX(0);transform-origin:left center;
-}
-.flood.is-in{animation:floodSweep .72s var(--ease-io) forwards}
-@keyframes floodSweep{
-  0%  {transform:scaleX(0);transform-origin:left center}
-  44% {transform:scaleX(1);transform-origin:left center}
-  45% {transform:scaleX(1);transform-origin:right center}
-  100%{transform:scaleX(0);transform-origin:right center}
-}
-
 /* ══ stage ════════════════════════════════════════════════════ */
 .stage{
   position:relative;height:100dvh;
@@ -192,13 +178,38 @@ body.is-ready .brand__name .ch{
 }
 
 /* ══ panels ═══════════════════════════════════════════════════ */
-.panels{position:relative;min-height:clamp(176px,24vh,248px)}
+/* Fills the space it is given rather than resizing per panel. Animating
+   height would be a per-frame layout animation, and it also made the
+   buttons below jump between sections. */
+.panels{
+  position:relative;
+  flex:1 1 auto;
+  min-height:clamp(176px,24vh,248px);
+}
+
+/* Panels cross-dissolve: the outgoing copy drifts left as the incoming
+   copy arrives from the right. Both move at once, so there is no cut. */
 .panel{
   position:absolute;inset:0 0 auto 0;
-  max-width:56ch;
-  visibility:hidden;pointer-events:none;
+  max-width:60ch;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateX(26px);
+  transition:opacity .34s var(--ease-out),
+             transform .52s var(--ease-out),
+             visibility .52s;
 }
-.panel.is-active{visibility:visible;pointer-events:auto}
+.panel.is-active{
+  opacity:1;visibility:visible;pointer-events:auto;
+  transform:none;
+  transition:opacity .46s var(--ease-out) .06s,
+             transform .58s var(--ease-out) .06s,
+             visibility .58s;
+}
+.panel.is-leaving{
+  opacity:0;visibility:visible;
+  transform:translateX(-22px);
+  transition:opacity .3s var(--ease-out), transform .42s var(--ease-out);
+}
 .panel p{color:var(--soft)}
 .panel p + p{margin-top:var(--sp-4)}
 
@@ -295,7 +306,7 @@ body.is-ready .brand__name .ch{
 .socials a:hover::after{transform:scaleX(1);transform-origin:left}
 
 /* ══ actions ══════════════════════════════════════════════════ */
-.cta{display:flex;flex-wrap:wrap;gap:var(--sp-2);flex:none}
+.cta{display:flex;flex-wrap:wrap;gap:var(--sp-4);flex:none}
 .js .cta,.js .nav{opacity:0;transform:translateY(8px)}
 .js body.is-ready .cta,body.is-ready .cta{animation:fadeUp .6s var(--ease-out) .8s forwards}
 .js body.is-ready .nav,body.is-ready .nav{animation:fadeUp .6s var(--ease-out) .88s forwards}
@@ -448,7 +459,6 @@ body[data-panel="projects"] .portrait{opacity:.1;filter:grayscale(1)}
   .col--right::after{background:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.3) 34%,rgba(0,0,0,.93) 76%,#000 100%)}
   body[data-panel="projects"] .portrait{opacity:.06}
   body[data-panel="contact"] .portrait{opacity:.24}
-  .flood{width:100vw}
 
   .col--left{
     position:relative;z-index:3;min-height:100dvh;
@@ -498,9 +508,16 @@ body[data-panel="projects"] .portrait{opacity:.1;filter:grayscale(1)}
     transition-duration:.01ms !important;
   }
   .grain{display:none}
-  .flood{display:none}
+
   .brand__name .ch{opacity:1;transform:none}
   .js [data-reveal]{opacity:1;transform:none}
+
+  /* Section change stays a cross-fade: opacity only, no movement,
+     and well inside 200ms. */
+  .panel,.panel.is-active,.panel.is-leaving{
+    transform:none !important;
+    transition:opacity .18s linear, visibility .18s !important;
+  }
   .js .cta,.js .nav{opacity:1;transform:none}
   .portrait img{opacity:1;transform:none}
   .bar{transform:scaleY(1)}

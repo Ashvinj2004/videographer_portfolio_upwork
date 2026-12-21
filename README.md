@@ -14,7 +14,7 @@ assets/
   img/placeholder-*.svg
 ```
 
-Live draft: https://ashvinj2004.github.io/videograper_portfolio_upwork/
+Live draft: https://ashvinj2004.github.io/videographer_portfolio_upwork/
 
 ---
 
