@@ -739,7 +739,10 @@ body.is-ready .portrait img{opacity:1;transform:none}
   .row__btn{gap:var(--sp-3)}
   .btn{padding:var(--sp-3) var(--sp-4)}
   .lb__close{top:8px;right:8px}
-  .lede{line-height:1.6}
+  /* A touch tighter than the PSD's airy leading. The two sentences are
+     split by a <br>, so the space between them IS the line-height — at 1.6
+     they sat apart like two statements instead of one thought. */
+  .lede{line-height:1.46}
 }
 
 /* Small phones: 320–380px. Everything tightens a notch so the copy keeps
