@@ -58,14 +58,21 @@ window.SERVICES = [
    CONTACT
    ------------------------------------------------------------------ */
 window.CONTACT = {
-  email: "hello@chakibkadi.com",
-  phone: "",
-  location: "Based in Algiers · Available worldwide",
+  email: "Kadichakib851@gmail.com",
+  phone: "+974 7150 3255",
+
+  /* The city is deliberately not stated. "Based in Algiers" was a guess and
+     the evidence now points both ways: the phone number is Qatari (+974) but
+     the work in the Drive folder is shot in Oran and Sidi Attallah. Rather
+     than print the wrong city on his own site, this says only the part that
+     is certainly true. Put the city back once he confirms it.           */
+  location: "Available worldwide",
+
   available: true,                 // shows the "Available for work" badge
-  socials: [
-    { label: "Instagram", url: "#" },
-    { label: "YouTube",   url: "#" },
-    { label: "Vimeo",     url: "#" },
-    { label: "LinkedIn",  url: "#" }
-  ]
+
+  /* Empty until he sends the real handles. A link to "#" looks like a
+     working link and goes nowhere, which is worse on a portfolio than
+     having no social row at all. Add them back as
+       { label: "Instagram", url: "https://instagram.com/..." }          */
+  socials: []
 };

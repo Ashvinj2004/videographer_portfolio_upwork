@@ -140,13 +140,21 @@ Total running cost: **the domain only.** Nothing else recurring.
 
 ## Still needed from the client
 
-1. **The videos** — links or files, with a title for each. Placeholders are in
-   place now and take two minutes to swap.
-2. **A still for each project** (a frame grab is fine, 1280×720 or larger).
+1. **The videos, as YouTube or Vimeo links** — and which six, out of the
+   thirty-one in the Drive folder, are the portfolio. The raw `.mov` files
+   cannot be used directly: they run from 35 MB to 905 MB each, roughly
+   4.5 GB in total, which is past both GitHub Pages' 100 MB per-file limit
+   and any sane mobile download. QuickTime also does not play reliably in a
+   browser. Placeholders are in place and take two minutes to swap.
+2. **A title, client and type for each of those six**, for the index rows.
+3. **A still for each project** (a frame grab is fine, 1280×720 or larger).
    These are what appear behind the portrait on hover.
-3. **The real email address** — `hello@chakibkadi.com` is a placeholder.
-4. **Social links** — Instagram / YouTube / Vimeo / LinkedIn.
-5. **A higher-resolution portrait.** The cutout in the PSD is only 491 px wide;
+4. **His city.** The phone number is Qatari (+974) but the work in the Drive
+   folder is shot in Oran and Sidi Attallah, so the site currently says only
+   "Available worldwide". One word from him and the city goes back in.
+5. **Social links** — Instagram / YouTube / Vimeo / LinkedIn. `socials` is an
+   empty array until then, because a link to `#` looks live and goes nowhere.
+6. **A higher-resolution portrait.** The cutout in the PSD is only 491 px wide;
    it displays at roughly that size, so it will look soft on a modern laptop or
    phone screen. The original photo at full size would fix it. Same cutout, just
    bigger.
