@@ -71,7 +71,10 @@ window.CONTACT = {
      is certainly true. Put the city back once he confirms it.           */
   location: "Available worldwide",
 
-  available: true,                 // shows the "Available for work" badge
+  /* false removes the "Available for commissions" line above the name.
+     Off at the client's request — it was not in the PSD, and dropping it
+     buys back a line of height on a phone. Set true to bring it back. */
+  available: false,
 
   /* Empty until he sends the real handles. A link to "#" looks like a
      working link and goes nowhere, which is worse on a portfolio than

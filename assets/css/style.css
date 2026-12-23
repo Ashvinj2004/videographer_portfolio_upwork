@@ -742,7 +742,23 @@ body.is-ready .portrait img{opacity:1;transform:none}
   /* A touch tighter than the PSD's airy leading. The two sentences are
      split by a <br>, so the space between them IS the line-height — at 1.6
      they sat apart like two statements instead of one thought. */
-  .lede{line-height:1.46}
+  .lede{line-height:1.42}
+
+  /* ── fitting one screen ──────────────────────────────────────
+     A phone browser hands the page far less height than the device has:
+     an iPhone 15 Pro is 852px tall but Safari gives about 660 once its
+     bars are there. Everything below is spacing only — no copy cut, no
+     type shrunk — pulled in together so the whole About view lands
+     inside that. The savings are small individually and only add up
+     because every one of them moves.                               */
+  .col--left{gap:var(--sp-2);padding-top:14px}
+  .body{margin-top:var(--sp-1)}
+  .brand__name{margin-top:var(--sp-1)}
+  .panels{margin-top:10px}
+  .panel p + p{margin-top:var(--sp-3)}
+  .panel p:not(.lede):not(.services){line-height:1.44}
+  .reel{margin-top:var(--sp-2)}
+  .cta{margin-top:var(--sp-1)}
 }
 
 /* Small phones: 320–380px. Everything tightens a notch so the copy keeps
