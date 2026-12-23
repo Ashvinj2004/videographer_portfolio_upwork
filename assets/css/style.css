@@ -687,7 +687,13 @@ body.is-ready .portrait img{opacity:1;transform:none}
   /* Every gap in this block is tuned so the reel clears the fold on a
      phone. 40px here dated from the layout where he was a banner across
      the top and the copy had to clear it; he is at the side now. */
-  .body{display:block;margin-top:var(--sp-2)}
+  /* flex:1 1 auto on the desktop rule makes this block absorb any leftover
+     height. On a phone that pushed the buttons to the very bottom of the
+     screen and opened a gap under the video — and the gap grew as Safari
+     collapsed its bars and the viewport got taller. Here it takes only the
+     height it needs, so the buttons sit under the video and the spare room
+     falls below them, where nothing has to be read. */
+  .body{display:block;flex:0 0 auto;margin-top:var(--sp-2)}
   .reel{margin-top:var(--sp-4)}
   .lede{margin-bottom:var(--sp-4) !important}
   /* Not space-between: with only three short words that strands one at each
