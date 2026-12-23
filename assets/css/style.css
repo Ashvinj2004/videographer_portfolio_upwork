@@ -694,6 +694,13 @@ body.is-ready .portrait img{opacity:1;transform:none}
      height it needs, so the buttons sit under the video and the spare room
      falls below them, where nothing has to be read. */
   .body{display:block;flex:0 0 auto;margin-top:var(--sp-2)}
+  /* The bio paragraph drops to the services line's size on phones (the
+     client's call). It is the tallest block on the screen, so a step down
+     the scale buys more room here than any amount of spacing could — and
+     with the two blocks reading at one size the lede is the only emphasis
+     left in the column, which is where it should be. Desktop keeps the
+     PSD's 18px: there is no height to win back there. */
+  .panel p:not(.lede){font-size:var(--s-sm)}
   .reel{margin-top:var(--sp-4)}
   .lede{margin-bottom:var(--sp-4) !important}
   /* Not space-between: with only three short words that strands one at each
