@@ -1,15 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <!-- Deliberately light enough to read as a picture area on a black page.
+       The old version was a #1d1d20 to #0a0a0c gradient, which inside a dark
+       frame on a dark page was indistinguishable from an empty box. -->
   <defs>
-    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1d1d20"/><stop offset="1" stop-color="#0a0a0c"/>
+    <linearGradient id="g1" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#55555e"/>
+      <stop offset="0.55" stop-color="#3a3a42"/>
+      <stop offset="1" stop-color="#24242a"/>
     </linearGradient>
     <filter id="n1"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/><feColorMatrix type="saturate" values="0"/></filter>
   </defs>
   <rect width="1280" height="720" fill="url(#g1)"/>
-  <rect width="1280" height="720" filter="url(#n1)" opacity="0.07"/>
-  <g fill="none" stroke="#ffffff" stroke-opacity="0.09">
-    <circle cx="640" cy="360" r="150"/><circle cx="640" cy="360" r="96"/>
+  <rect width="1280" height="720" filter="url(#n1)" opacity="0.06"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.16">
+    <rect x="40" y="40" width="1200" height="640"/>
   </g>
-  <text x="640" y="374" font-family="Helvetica,Arial" font-size="42" font-weight="300"
-        letter-spacing="14" fill="#ffffff" fill-opacity="0.3" text-anchor="middle">01</text>
+  <text x="640" y="352" font-family="Helvetica,Arial" font-size="104" font-weight="300"
+        letter-spacing="10" fill="#ffffff" fill-opacity="0.62" text-anchor="middle">01</text>
+  <text x="640" y="418" font-family="Helvetica,Arial" font-size="27" font-weight="400"
+        letter-spacing="7" fill="#ffffff" fill-opacity="0.44" text-anchor="middle">AWAITING VIDEO</text>
 </svg>

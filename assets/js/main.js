@@ -428,21 +428,59 @@
     var DWELL = 4200;      /* long enough to register, short enough to move */
 
     /* YouTube publishes a still for every video at a fixed address, so a
-       project needs no artwork of its own to appear here. */
-    function artFor(p) {
+       project needs no artwork of its own to appear here. Anything else
+       falls back to a placeholder rather than an empty frame: a black
+       rectangle on a black page reads as broken, not as "coming soon". */
+    function ytStill(id, name) {
+      return "https://i.ytimg.com/vi/" + encodeURIComponent(id) + "/" + name + ".jpg";
+    }
+    function artFor(p, i) {
       if (p.poster) return p.poster;
-      if (p.type === "youtube" && p.id) {
-        return "https://i.ytimg.com/vi/" + encodeURIComponent(p.id) + "/hqdefault.jpg";
-      }
-      return "";
+      /* maxresdefault is the only YouTube still that is genuinely 16:9 and
+         sharp enough for this frame. hqdefault is 4:3 with black bars baked
+         into the image — in a 16:9 box that is literally the black screen
+         we are trying to avoid. Not every video has maxres, so the loader
+         below falls back to mqdefault, which is small but the right shape. */
+      if (p.type === "youtube" && p.id) return ytStill(p.id, "maxresdefault");
+      return "assets/img/placeholder-0" + ((i % 6) + 1) + ".svg";
+    }
+    function altArtFor(p, i) {
+      if (p.poster || p.type !== "youtube" || !p.id) return "";
+      return ytStill(p.id, "mqdefault");
     }
 
-    var items = [];
-    PROJECTS.forEach(function (p, i) {
-      var art = artFor(p);
-      if (art) items.push({ p: p, i: i, art: art });
+    var items = PROJECTS.map(function (p, i) {
+      return {
+        p: p, i: i,
+        art: artFor(p, i),
+        alt: altArtFor(p, i),
+        /* Last resort. A video with no stills at all would otherwise paint
+           a dead URL and leave the frame black, which is the one outcome
+           this whole thing exists to avoid. */
+        ph: "assets/img/placeholder-0" + ((i % 6) + 1) + ".svg"
+      };
     });
     if (!items.length) return;        /* nothing to show: stay hidden */
+
+    /* Vimeo publishes no fixed thumbnail address the way YouTube does, so
+       its stills are fetched once from the public oEmbed endpoint and
+       filled in when they arrive. Until then the placeholder stands, and
+       if the request fails the placeholder simply stays — the reel never
+       ends up with an empty frame either way. */
+    function hydrateVimeo(it) {
+      if (it.p.poster || it.p.type !== "vimeo" || !it.p.id) return;
+      if (typeof fetch !== "function") return;
+      fetch("https://vimeo.com/api/oembed.json?width=1280&url=" +
+            encodeURIComponent("https://vimeo.com/" + it.p.id))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (!d || !d.thumbnail_url) return;
+          it.art = d.thumbnail_url;
+          if (items[cur] === it) show(cur);   /* repaint if it is on screen */
+        })
+        .catch(function () {});
+    }
+    items.forEach(hydrateVimeo);
 
     host.hidden = false;
     host.innerHTML =
@@ -512,9 +550,38 @@
          order each flip the layers and the pair ends up inverted — the
          fade then goes to the wrong frame, or to a blank one. */
       var mine = ++seq;
-      var im = new Image();
-      im.decoding = "async";
-      im.onload = im.onerror = function () {
+
+      /* Candidates in order: the best still, then a smaller one, then the
+         placeholder. Stepping through them here rather than by re-entering
+         show() keeps one sequence number for the whole attempt. */
+      function nextCandidate() {
+        if (it.alt && it.art !== it.alt && it.art !== it.ph) { it.art = it.alt; return true; }
+        if (it.art !== it.ph) { it.art = it.ph; return true; }
+        return false;
+      }
+
+      function attempt() {
+        var im = new Image();
+        im.decoding = "async";
+        im.onload = function () {
+          if (mine !== seq) return;
+          /* A load is not proof of a picture. YouTube answers a still it
+             does not have with a 120x90 grey card and HTTP 200, never a
+             404 — so onerror never fires and that card gets blown up to
+             fill the frame, which is exactly the grey nothing this is
+             meant to prevent. Anything this small is that card. */
+          if (im.naturalWidth && im.naturalWidth <= 160 && nextCandidate()) { attempt(); return; }
+          paint();
+        };
+        im.onerror = function () {
+          if (mine !== seq) return;
+          if (nextCandidate()) { attempt(); return; }
+          paint();
+        };
+        im.src = it.art;
+      }
+
+      function paint() {
         if (mine !== seq) return;
         back.style.backgroundImage = 'url("' + it.art + '")';
         back.classList.add("is-on");
@@ -527,8 +594,9 @@
         btn.setAttribute("aria-label", "Play " + (it.p.title || "video"));
         runBar();
         schedule();
-      };
-      im.src = it.art;
+      }
+
+      attempt();
     }
 
     btn.addEventListener("click", function () { openLightbox(items[cur].i); });
