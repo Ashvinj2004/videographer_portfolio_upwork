@@ -38,7 +38,7 @@
   --sp-6:24px; --sp-10:40px;
 
   --pad-x:clamp(24px,6.4vw,104px);
-  --pad-y:clamp(24px,4.6vh,48px);
+  --pad-y:clamp(22px,3.8vh,44px);
 
   /* one curve for arrivals, one for exits */
   --ease-out:cubic-bezier(.2,.8,.2,1);
@@ -235,9 +235,9 @@ body.is-ready .brand__name .ch{
 .lede{
   color:var(--lede-c) !important;
   font-size:var(--s-lg);
-  line-height:1.72;             /* the PSD sets 36pt leading on 18pt copy */
+  line-height:1.58;             /* the PSD sets 36pt; this is a shade tighter */
   letter-spacing:-.01em;
-  margin-bottom:var(--sp-6) !important;
+  margin-bottom:var(--sp-3) !important;
 }
 .services{color:var(--muted) !important;font-size:var(--s-sm)}
 
@@ -257,7 +257,7 @@ body.is-ready .brand__name .ch{
   /* calc, not a plain vh fraction: the frame has to give up height FASTER
      than the window loses it, because the copy above it does not shrink at
      all. A straight 31vh looked right at 900 and overflowed at 768. */
-  .reel{width:min(clamp(200px,24vw,380px),max(150px,calc(100vh - 600px)))}
+  .reel{width:min(clamp(200px,24vw,380px),max(150px,calc(100vh - 565px)))}
 }
 /* And the clear air below it is reserved rather than left over. The About
    panel fills its box and the reel is pushed to the bottom of it, so the
