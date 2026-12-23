@@ -350,9 +350,20 @@
     });
   }
 
+  /* "Watch videos" opens the project list rather than one video. The label
+     has to match what the button does, and with the whole catalogue on the
+     site the list is the more useful destination than a single reel.
+     Pressing it while already on Projects falls back to the showreel. */
   var reelBtn = $("#reelBtn");
-  if (reelBtn && SHOWREEL) reelBtn.addEventListener("click", function () { openLightbox(-1); });
-  else if (reelBtn) reelBtn.remove();
+  if (reelBtn) {
+    reelBtn.addEventListener("click", function () {
+      if (body.getAttribute("data-panel") === "projects") {
+        if (SHOWREEL) openLightbox(-1);
+      } else {
+        go("projects");
+      }
+    });
+  }
 
   /* ── 7b · magnetic buttons and nav ─────────────────────────
      The element is pulled toward the pointer, never the cursor
