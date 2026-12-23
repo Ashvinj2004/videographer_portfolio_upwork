@@ -296,6 +296,22 @@ body.is-ready .brand__name .ch{
   transition:opacity .9s var(--ease-out);
 }
 .reel__slide.is-on{opacity:1}
+/* A vertical still is shown whole, centred, over a blurred blow-up of
+   itself. Both layers come from one --art value set in JS, so there is
+   no second download. ::before paints under ::after, which is why the
+   sharp copy is the later of the two. */
+.reel__slide.is-tall::before,
+.reel__slide.is-tall::after{
+  content:"";position:absolute;background-image:var(--art);
+  background-position:center;background-repeat:no-repeat;
+}
+.reel__slide.is-tall::before{
+  /* Bled past the edges so the blur has pixels to sample at the sides
+     instead of fading into a pale band. */
+  inset:-10%;background-size:cover;
+  filter:blur(20px) brightness(.46) saturate(1.05);
+}
+.reel__slide.is-tall::after{inset:0;background-size:contain}
 /* Darkens the still just enough for the play mark to stay legible on a
    bright frame, without greying down his colour grading. */
 .reel__stage::after{
@@ -334,6 +350,34 @@ body.is-ready .brand__name .ch{
 
 /* ══ project index ════════════════════════════════════════════ */
 .index{border-top:1px solid var(--line)}
+
+/* The desktop layout is one fixed frame — the page itself does not scroll.
+   With six placeholder rows the index fitted inside it; with Chakib's
+   fourteen films it does not, and the last four had no way of being
+   reached at all. The panel is given a bottom edge here and the list
+   scrolls inside it, so the frame stays put and the work stays reachable.
+   Phones are left alone: there the page scrolls normally already, and a
+   scrolling box inside a scrolling page is a trap for a thumb. */
+@media (min-width:881px){
+  #panelProjects{inset:0;display:flex;flex-direction:column;min-height:0}
+  #panelProjects .index{
+    min-height:0;overflow-y:auto;overscroll-behavior:contain;
+    scrollbar-width:thin;scrollbar-color:var(--line-hi) transparent;
+  }
+  #panelProjects .index::-webkit-scrollbar{width:3px}
+  #panelProjects .index::-webkit-scrollbar-track{background:transparent}
+  #panelProjects .index::-webkit-scrollbar-thumb{background:var(--line-hi)}
+  /* Fades the final row only while there is genuinely more below it. The
+     class is set from JS: a permanent fade on a list that already fits
+     reads as a rendering fault, not as an invitation to scroll. */
+  #panelProjects .index.is-cut{
+    -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 40px),transparent);
+            mask-image:linear-gradient(to bottom,#000 calc(100% - 40px),transparent);
+  }
+  #panelProjects .index.is-cut.at-end{
+    -webkit-mask-image:none;mask-image:none;
+  }
+}
 .row{border-bottom:1px solid var(--line)}
 .row__btn{
   position:relative;
@@ -538,7 +582,19 @@ body.is-ready .portrait img{opacity:1;transform:none}
   transition:transform .42s var(--ease-out), opacity .42s var(--ease-out);
 }
 .lb.is-on .lb__frame{opacity:1;transform:none}
-.lb__media{position:relative;aspect-ratio:16/9;width:100%;background:#0a0a0a;overflow:hidden}
+/* The player takes the shape of the film, not the other way round: --lb-arn
+   is set per video in JS (1.778 landscape, 0.5625 vertical). Width is capped
+   by the height left over after the page's own chrome, so a vertical film
+   grows until it is as tall as the screen allows and then stops — never a
+   stamp in a wide black box, never taller than the window. */
+.lb__media{
+  position:relative;
+  --lb-chrome:clamp(130px,18vh,220px);
+  aspect-ratio:var(--lb-arn,1.7778);
+  width:min(100%, calc((100dvh - var(--lb-chrome)) * var(--lb-arn,1.7778)));
+  margin-inline:auto;
+  background:#0a0a0a;overflow:hidden;
+}
 .lb__fallback{
   position:absolute;inset:0;z-index:0;
   background-size:cover;background-position:center;

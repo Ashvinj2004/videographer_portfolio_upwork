@@ -208,6 +208,27 @@
       list.appendChild(li);
     });
 
+    /* The desktop index scrolls inside a fixed frame. Mark it only while
+       something is actually cut off, and unmark it at the bottom, so the
+       fade is a live signal that there is more work below rather than a
+       decoration stuck on the last row. */
+    (function cutMarker() {
+      var more = function () {
+        var cut = list.scrollHeight - list.clientHeight > 2;
+        list.classList.toggle("is-cut", cut);
+        list.classList.toggle(
+          "at-end",
+          cut && list.scrollTop + list.clientHeight >= list.scrollHeight - 2
+        );
+      };
+      list.addEventListener("scroll", more, { passive: true });
+      window.addEventListener("resize", more);
+      /* After layout, and again once webfonts have settled the row heights. */
+      more();
+      window.setTimeout(more, 300);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(more);
+    })();
+
     /* Warm the stills so the first hover on each row does not hitch while
        the browser fetches the image mid-transition. */
     PROJECTS.forEach(function (p) {
@@ -544,6 +565,7 @@
          order each flip the layers and the pair ends up inverted — the
          fade then goes to the wrong frame, or to a blank one. */
       var mine = ++seq;
+      var tall = false;
 
       /* Candidates in order: the best still, then a smaller one, then the
          placeholder. Stepping through them here rather than by re-entering
@@ -559,6 +581,9 @@
         im.decoding = "async";
         im.onload = function () {
           if (mine !== seq) return;
+          /* Measured off the still itself rather than read from the data,
+             so a wrongly tagged video still lands the right way up. */
+          tall = im.naturalHeight > im.naturalWidth * 1.05;
           /* A load is not proof of a picture. YouTube answers a still it
              does not have with a 120x90 grey card and HTTP 200, never a
              404 — so onerror never fires and that card gets blown up to
@@ -577,7 +602,15 @@
 
       function paint() {
         if (mine !== seq) return;
-        back.style.backgroundImage = 'url("' + it.art + '")';
+        /* Nine of his fourteen films are shot vertical. Cropping a 9:16
+           still to fill a 16:9 box throws away two thirds of the frame —
+           on a videographer's own site that is the worst thing we could
+           do to his composition. A tall still is fitted whole instead,
+           over a blurred blow-up of itself, so the box stays the shape
+           the layout needs and the shot stays the shape he framed. */
+        back.classList.toggle("is-tall", tall);
+        back.style.setProperty("--art", 'url("' + it.art + '")');
+        back.style.backgroundImage = tall ? "none" : 'url("' + it.art + '")';
         back.classList.add("is-on");
         layers[front].classList.remove("is-on");
         front = 1 - front;
@@ -675,10 +708,16 @@
         '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>';
     }
     if (p.type === "vimeo") {
+      /* app_id, the allow list and referrerpolicy are copied from the embed
+         code Vimeo's own oEmbed endpoint publishes for these videos. Hand-
+         rolled Vimeo iframes are the usual cause of a player that loads for
+         the owner and 401s for everyone else, so this matches theirs. */
       return fallbackFor(p) +
         '<iframe src="https://player.vimeo.com/video/' + encodeURIComponent(p.id) +
-        '?autoplay=1&title=0&byline=0&portrait=0" title="' + esc(p.title) +
-        '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>';
+        '?app_id=122963&autoplay=1&title=0&byline=0&portrait=0&playsinline=1" title="' +
+        esc(p.title) + '" referrerpolicy="strict-origin-when-cross-origin"' +
+        ' allow="autoplay; fullscreen; picture-in-picture; clipboard-write;' +
+        ' encrypted-media; web-share" allowfullscreen></iframe>';
     }
     return fallbackFor(p) +
       '<video src="' + esc(p.src || "") + '" poster="' + esc(p.poster || "") +
@@ -691,6 +730,13 @@
 
     lastFocus = document.activeElement;
     current = i;
+
+    /* "9/16" in the data becomes the number CSS sizes the player with.
+       Anything missing or malformed falls back to 16:9 rather than
+       collapsing the box to nothing. */
+    var ar = String(p.ratio || "16/9").split("/");
+    var arn = parseFloat(ar[0]) / parseFloat(ar[1]);
+    lbMedia.style.setProperty("--lb-arn", (isFinite(arn) && arn > 0 ? arn : 16 / 9).toFixed(4));
 
     lbMedia.innerHTML = mediaFor(p);
     lbTitle.textContent = p.title;
