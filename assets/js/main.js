@@ -403,6 +403,146 @@
     });
   }
 
+  /* ── 7c · the rotating reel ─────────────────────────────────
+     Fills the empty space under the About copy. It cycles through the
+     projects and opens the full video on click.
+
+     What keeps it smooth:
+       · only opacity animates — never a layout property, so no frame
+         ever costs a re-layout
+       · two stacked layers, so a change is one cross-fade and never a
+         swap that could show a blank
+       · the next image is decoded BEFORE the fade begins. A slow
+         connection delays the change rather than fading to nothing
+       · the timer stops whenever the panel is closed, the reel is
+         off-screen, the tab is in the background or the pointer is on
+         it — it never animates where nobody is looking
+       · no embed is loaded here. An autoplaying iframe would cost about
+         a megabyte before the page has even settled and would stutter
+         the entrance. The real player belongs to the lightbox, on click.
+     ───────────────────────────────────────────────────────────── */
+  (function buildReel() {
+    var host = $("#reel");
+    if (!host || !PROJECTS.length) return;
+
+    var DWELL = 4200;      /* long enough to register, short enough to move */
+
+    /* YouTube publishes a still for every video at a fixed address, so a
+       project needs no artwork of its own to appear here. */
+    function artFor(p) {
+      if (p.poster) return p.poster;
+      if (p.type === "youtube" && p.id) {
+        return "https://i.ytimg.com/vi/" + encodeURIComponent(p.id) + "/hqdefault.jpg";
+      }
+      return "";
+    }
+
+    var items = [];
+    PROJECTS.forEach(function (p, i) {
+      var art = artFor(p);
+      if (art) items.push({ p: p, i: i, art: art });
+    });
+    if (!items.length) return;        /* nothing to show: stay hidden */
+
+    host.hidden = false;
+    host.innerHTML =
+      '<button class="reel__btn" type="button">' +
+        '<span class="reel__stage">' +
+          '<span class="reel__slide"></span>' +
+          '<span class="reel__slide"></span>' +
+          '<span class="reel__play" aria-hidden="true"></span>' +
+        "</span>" +
+        '<span class="reel__meta">' +
+          '<span class="reel__title"></span>' +
+          '<span class="reel__count"></span>' +
+        "</span>" +
+        '<span class="reel__bar" aria-hidden="true"><i></i></span>' +
+      "</button>";
+
+    var btn     = $(".reel__btn", host);
+    var layers  = $$(".reel__slide", host);
+    var titleEl = $(".reel__title", host);
+    var countEl = $(".reel__count", host);
+    var bar     = $(".reel__bar i", host);
+
+    var cur = 0, front = 1, timer = null;
+    var hovered = false, onScreen = true;
+
+    function openPanel() { return body.getAttribute("data-panel") === "about"; }
+    function running()   { return !reduced && !hovered && onScreen && openPanel() &&
+                                  !document.hidden && items.length > 1; }
+
+    function resetBar() {
+      bar.style.transition = "none";
+      bar.style.transform  = "scaleX(0)";
+    }
+    function runBar() {
+      resetBar();
+      if (!running()) return;
+      void bar.offsetWidth;                    /* commit the reset first */
+      bar.style.transition = "transform " + DWELL + "ms linear";
+      bar.style.transform  = "scaleX(1)";
+    }
+    function holdBar() {
+      var t = getComputedStyle(bar).transform;
+      bar.style.transition = "none";
+      if (t && t !== "none") bar.style.transform = t;
+    }
+
+    function schedule() {
+      clearTimeout(timer);
+      if (!running()) return;
+      timer = setTimeout(function () { show((cur + 1) % items.length); }, DWELL);
+    }
+
+    function show(n) {
+      var it = items[n];
+      var back = layers[1 - front];
+      var im = new Image();
+      im.decoding = "async";
+      im.onload = im.onerror = function () {
+        back.style.backgroundImage = 'url("' + it.art + '")';
+        back.classList.add("is-on");
+        layers[front].classList.remove("is-on");
+        front = 1 - front;
+        cur = n;
+        titleEl.textContent = it.p.title || "";
+        countEl.textContent = String(n + 1).padStart(2, "0") + " / " +
+                              String(items.length).padStart(2, "0");
+        btn.setAttribute("aria-label", "Play " + (it.p.title || "video"));
+        runBar();
+        schedule();
+      };
+      im.src = it.art;
+    }
+
+    btn.addEventListener("click", function () { openLightbox(items[cur].i); });
+
+    /* Hovering holds the current one so it can be read and clicked. */
+    btn.addEventListener("pointerenter", function () { hovered = true;  clearTimeout(timer); holdBar(); });
+    btn.addEventListener("pointerleave", function () { hovered = false; runBar(); schedule(); });
+    btn.addEventListener("focus", function () { hovered = true;  clearTimeout(timer); holdBar(); });
+    btn.addEventListener("blur",  function () { hovered = false; runBar(); schedule(); });
+
+    /* Off-screen, in a background tab, or on another panel: stop entirely. */
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (es) {
+        onScreen = es[0].isIntersecting;
+        if (onScreen) { runBar(); schedule(); } else { clearTimeout(timer); holdBar(); }
+      }, { threshold: 0.2 }).observe(host);
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { clearTimeout(timer); holdBar(); }
+      else { runBar(); schedule(); }
+    });
+    new MutationObserver(function () {
+      if (openPanel()) { runBar(); schedule(); }
+      else { clearTimeout(timer); holdBar(); }
+    }).observe(body, { attributes: true, attributeFilter: ["data-panel"] });
+
+    show(0);
+  })();
+
   /* ── 8 · lightbox  (index -1 = showreel) ───────────────────── */
   var lb      = $("#lightbox");
   var lbMedia = $("#lbMedia");
