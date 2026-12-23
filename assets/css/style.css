@@ -478,6 +478,20 @@ body.is-ready .brand__name .ch{
 body[data-panel="projects"] #reelBtn,
 body[data-panel="contact"] #hireBtn{display:none}
 
+/* Contact is much the shortest panel, and on desktop the panels box
+   stretches to fill the column however little is inside it — so the button
+   sat a long way below the phone number. --cta-lift is the dead part of
+   that stretch, measured in JS; the button is pulled up by it so the text
+   and the button read as one block. Phones are untouched: there the column
+   is content-height already and the gap is a dozen pixels.
+   This is `translate`, not `transform`, for two reasons: the intro fadeUp
+   animation owns `transform`, and a composited translate leaves the layout
+   alone, so the outgoing panel keeps its box while it dissolves out. */
+@media (min-width:881px){
+  .cta{transition:translate .52s var(--ease-out)}
+  body[data-panel="contact"] .cta{translate:0 calc(0px - var(--cta-lift, 0px))}
+}
+
 .btn{
   position:relative;display:inline-flex;align-items:center;gap:var(--sp-2);
   font-size:var(--s-sm);

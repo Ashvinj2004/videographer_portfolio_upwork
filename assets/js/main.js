@@ -288,7 +288,51 @@
     if (panelsWrap && panelsWrap.style.height) panelsWrap.style.height = "";
   }
 
-  function remeasure() { sizePanels(); placeRule(); }
+  /* The contact panel is the shortest of the three, and on desktop the
+     panels box stretches to fill the column whatever is inside it — so the
+     buttons sat a long way under the phone number with nothing between.
+     This measures how much of that stretch is dead space and hands it to
+     CSS, which lifts the buttons by that much on the contact panel only.
+     It is published as a length rather than applied here so the move is a
+     composited translate with a transition, not a layout change: the
+     outgoing panel keeps its box while it dissolves, and the buttons
+     glide instead of jumping. 60px is left under the text, which is the
+     gap the About panel already uses. */
+  function liftCta() {
+    if (!panelsWrap) return;
+    var contact = null;
+    panels.forEach(function (p) {
+      if (p.getAttribute("data-panel") === "contact") contact = p;
+    });
+    if (!contact) return;
+
+    var cta = $("#cta");
+    if (!cta) return;
+
+    /* Phones stack the column to its content, so the gap there is already a
+       dozen pixels and there is nothing to reclaim. Zeroed rather than left
+       at a stale desktop figure, so the value is never a trap for whatever
+       reads it next. */
+    if (!window.matchMedia("(min-width:881px)").matches) {
+      body.style.setProperty("--cta-lift", "0px");
+      return;
+    }
+
+    /* offsetTop is layout position, which a translate does not touch — so
+       this reads the same whether the lift is currently applied or not,
+       and never feeds its own output back in. Both boxes hang off the same
+       offsetParent (the left column); if a future change breaks that, the
+       guard below drops the lift rather than guessing. */
+    if (cta.offsetParent !== panelsWrap.offsetParent) {
+      body.style.setProperty("--cta-lift", "0px");
+      return;
+    }
+    var slack = cta.offsetTop - (panelsWrap.offsetTop + contact.offsetHeight) - 60;
+
+    body.style.setProperty("--cta-lift", Math.max(0, Math.round(slack)) + "px");
+  }
+
+  function remeasure() { sizePanels(); placeRule(); liftCta(); }
 
   var leaveTimer = null;
 
