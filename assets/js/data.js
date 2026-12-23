@@ -4,8 +4,11 @@
    This is the only file you need to edit. Everything else reads from it.
    ------------------------------------------------------------------ */
 
-/* The showreel — the single most important video on the site.
-   It is what the big "Watch the reel" button plays.                   */
+/* NOT IN USE. The "Watch the reel" button became "Watch videos" at the
+   client's request and now opens the project list instead, so nothing
+   reads this. Left here, rather than deleted, because restoring a
+   showreel later is then a one-line change in main.js. Do not spend time
+   filling it in.                                                       */
 window.SHOWREEL = {
   title: "Showreel 2026",
   client: "",

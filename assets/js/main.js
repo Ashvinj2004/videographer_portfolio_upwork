@@ -350,19 +350,13 @@
     });
   }
 
-  /* "Watch videos" opens the project list rather than one video. The label
-     has to match what the button does, and with the whole catalogue on the
-     site the list is the more useful destination than a single reel.
-     Pressing it while already on Projects falls back to the showreel. */
+  /* "Watch videos" opens the project list. There is no showreel any more —
+     the client replaced that idea with this button — so pressing it while
+     already on Projects does nothing rather than playing some other video
+     the label never promised. */
   var reelBtn = $("#reelBtn");
   if (reelBtn) {
-    reelBtn.addEventListener("click", function () {
-      if (body.getAttribute("data-panel") === "projects") {
-        if (SHOWREEL) openLightbox(-1);
-      } else {
-        go("projects");
-      }
-    });
+    reelBtn.addEventListener("click", function () { go("projects"); });
   }
 
   /* ── 7b · magnetic buttons and nav ─────────────────────────
