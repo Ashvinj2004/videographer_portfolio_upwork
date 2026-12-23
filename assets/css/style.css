@@ -251,7 +251,10 @@ body.is-ready .brand__name .ch{
 /* On desktop the frame is capped by the window's HEIGHT as well as its
    width, so it cannot grow down into the air the buttons need. */
 @media (min-width:881px){
-  .reel{width:min(clamp(200px,20vw,300px),26vh)}
+  /* calc, not a plain vh fraction: the frame has to give up height FASTER
+     than the window loses it, because the copy above it does not shrink at
+     all. A straight 31vh looked right at 900 and overflowed at 768. */
+  .reel{width:min(clamp(200px,24vw,380px),calc(100vh - 600px))}
 }
 /* And the clear air below it is reserved rather than left over. The About
    panel fills its box and the reel is pushed to the bottom of it, so the
@@ -259,9 +262,13 @@ body.is-ready .brand__name .ch{
    screen — instead of whatever happened to remain after the frame had
    taken its share. The slack now pools above the reel, in the empty area,
    which is where it belongs. */
-@media (min-width:881px) and (min-height:761px){
+@media (min-width:881px) and (min-height:821px){
   #panelAbout{inset:0;display:flex;flex-direction:column;min-height:0}
-  #panelAbout .reel{margin-top:auto;margin-bottom:clamp(28px,9vh,96px)}
+  #panelAbout .reel{margin-top:auto;margin-bottom:clamp(24px,7.5vh,84px)}
+  /* The auto margin above the reel is slack, and slack can fall to zero on
+     a shorter window — which left the frame sitting right under the services
+     line. This reserves that space so there is always a break after it. */
+  #panelAbout .services{margin-bottom:clamp(18px,3vh,36px)}
 }
 .reel[hidden]{display:none}
 .reel__btn{display:block;width:100%;text-align:left}
@@ -758,10 +765,10 @@ body.is-ready .portrait img{opacity:1;transform:none}
    below it rather than pushing them. On a short desktop window there is no
    room for the reel, and overlapping the actions is worse than not showing
    it — the whole index is one click away on Projects regardless. */
-/* The 26vh cap above shrinks it as the window gets shorter, so no separate
-   narrowing step is needed. Below this, shrinking further would leave a
-   thumbnail too small to read and still crowd the buttons, so it goes. */
-@media (max-height:760px) and (min-width:881px){
+/* The cap above shrinks it as the window gets shorter. Below this, the copy
+   alone has taken the column and anything left would be a thumbnail too
+   small to read that still crowded the buttons, so it goes entirely. */
+@media (max-height:820px) and (min-width:881px){
   .reel{display:none}
 }
 
