@@ -254,7 +254,7 @@ body.is-ready .brand__name .ch{
   /* calc, not a plain vh fraction: the frame has to give up height FASTER
      than the window loses it, because the copy above it does not shrink at
      all. A straight 31vh looked right at 900 and overflowed at 768. */
-  .reel{width:min(clamp(200px,24vw,380px),calc(100vh - 600px))}
+  .reel{width:min(clamp(200px,24vw,380px),max(150px,calc(100vh - 600px)))}
 }
 /* And the clear air below it is reserved rather than left over. The About
    panel fills its box and the reel is pushed to the bottom of it, so the
@@ -262,13 +262,21 @@ body.is-ready .brand__name .ch{
    screen — instead of whatever happened to remain after the frame had
    taken its share. The slack now pools above the reel, in the empty area,
    which is where it belongs. */
-@media (min-width:881px) and (min-height:821px){
+@media (min-width:881px) and (min-height:711px){
   #panelAbout{inset:0;display:flex;flex-direction:column;min-height:0}
   #panelAbout .reel{margin-top:auto;margin-bottom:clamp(24px,7.5vh,84px)}
   /* The auto margin above the reel is slack, and slack can fall to zero on
      a shorter window — which left the frame sitting right under the services
      line. This reserves that space so there is always a break after it. */
   #panelAbout .services{margin-bottom:clamp(18px,3vh,36px)}
+}
+/* Short desktop windows. The frame has already shrunk to its floor by here,
+   so the only thing left to give is the margins around it. They tighten
+   rather than the reel disappearing — a small frame the client asked for
+   beats no frame at all. */
+@media (min-width:881px) and (max-height:820px){
+  #panelAbout .reel{margin-bottom:clamp(20px,3.6vh,34px)}
+  #panelAbout .services{margin-bottom:16px}
 }
 .reel[hidden]{display:none}
 .reel__btn{display:block;width:100%;text-align:left}
@@ -765,10 +773,17 @@ body.is-ready .portrait img{opacity:1;transform:none}
    below it rather than pushing them. On a short desktop window there is no
    room for the reel, and overlapping the actions is worse than not showing
    it — the whole index is one click away on Projects regardless. */
-/* The cap above shrinks it as the window gets shorter. Below this, the copy
-   alone has taken the column and anything left would be a thumbnail too
-   small to read that still crowded the buttons, so it goes entirely. */
-@media (max-height:820px) and (min-width:881px){
+/* The cap above shrinks it as the window gets shorter, down to a 150px
+   floor. Only below this is there genuinely nothing left to show. */
+/* Last thing to go before the reel itself: the timer line. It is a nicety,
+   the frame is not, and dropping it frees the few pixels that let the reel
+   survive on the shortest windows that still show one. This has to sit
+   after the base .reel__bar rule, not with the other sizing rules above —
+   same specificity, so the later one wins. */
+@media (min-width:881px) and (max-height:790px){
+  .reel__bar{display:none}
+}
+@media (max-height:710px) and (min-width:881px){
   .reel{display:none}
 }
 
