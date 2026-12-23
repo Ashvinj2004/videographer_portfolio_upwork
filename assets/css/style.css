@@ -190,7 +190,10 @@ body.is-ready .brand__name .ch{
 .brand__role{
   font-size:var(--s-base);
   color:var(--soft);
-  margin-top:var(--sp-3);
+  /* Sits close under the name: it reads as the second line of one block,
+     not as a separate paragraph. The name's line box already carries its
+     own descender space, so the measured gap looks larger than it is. */
+  margin-top:var(--sp-1);
 }
 
 /* ══ panels ═══════════════════════════════════════════════════ */
@@ -670,18 +673,23 @@ body.is-ready .portrait img{opacity:1;transform:none}
   .col--left{
     position:relative;z-index:3;min-height:100dvh;
     justify-content:flex-start;
-    padding-top:calc(var(--pad-y) + var(--sp-2));
+    padding-top:var(--pad-y);
     padding-bottom:calc(var(--pad-y) + var(--bar));
   }
   /* Keeps the copy out of the brightest part of him instead of dimming him. */
   .panel,.brand,.cta{max-width:min(82%,30rem)}
   .brand__name{white-space:normal;line-height:1.02}
-  .panels{min-height:auto;height:auto !important;margin-top:var(--sp-6)}
+  .panels{min-height:auto;height:auto !important;margin-top:var(--sp-4)}
   .panel{position:relative;inset:auto;display:none}
   .panel.is-active{display:block}
 
-  .cta{margin-top:var(--sp-6)}
-  .body{display:block;margin-top:var(--sp-10)}
+  .cta{margin-top:var(--sp-3)}
+  /* Every gap in this block is tuned so the reel clears the fold on a
+     phone. 40px here dated from the layout where he was a banner across
+     the top and the copy had to clear it; he is at the side now. */
+  .body{display:block;margin-top:var(--sp-2)}
+  .reel{margin-top:var(--sp-4)}
+  .lede{margin-bottom:var(--sp-4) !important}
   /* Not space-between: with only three short words that strands one at each
      edge and the row reads as a stretched bar rather than a menu. */
   .nav{width:auto;gap:clamp(20px,8vw,40px);justify-content:flex-start}
