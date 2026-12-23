@@ -465,12 +465,21 @@
     var countEl = $(".reel__count", host);
     var bar     = $(".reel__bar i", host);
 
-    var cur = 0, front = 1, timer = null;
-    var hovered = false, onScreen = true;
+    var cur = 0, front = 1, timer = null, seq = 0;
+    /* Pointer and keyboard are tracked apart. Sharing one flag meant moving
+       the mouse away from a button that still had keyboard focus started the
+       rotation again under the person reading it. */
+    var hovered = false, focused = false, onScreen = true;
+    var lbEl = $("#lightbox");
 
     function openPanel() { return body.getAttribute("data-panel") === "about"; }
-    function running()   { return !reduced && !hovered && onScreen && openPanel() &&
-                                  !document.hidden && items.length > 1; }
+    /* The lightbox covers the whole screen. Rotating behind it is work for
+       an audience of nobody, and it would also have moved on by the time
+       the viewer closed it and looked back. */
+    function lbOpen()    { return !!lbEl && lbEl.classList.contains("is-on"); }
+    function running()   { return !reduced && !hovered && !focused && onScreen &&
+                                  openPanel() && !document.hidden && !lbOpen() &&
+                                  items.length > 1; }
 
     function resetBar() {
       bar.style.transition = "none";
@@ -498,9 +507,15 @@
     function show(n) {
       var it = items[n];
       var back = layers[1 - front];
+      /* A still that is slow to arrive must not land after a newer one has
+         already been asked for. Without this, two loads finishing out of
+         order each flip the layers and the pair ends up inverted — the
+         fade then goes to the wrong frame, or to a blank one. */
+      var mine = ++seq;
       var im = new Image();
       im.decoding = "async";
       im.onload = im.onerror = function () {
+        if (mine !== seq) return;
         back.style.backgroundImage = 'url("' + it.art + '")';
         back.classList.add("is-on");
         layers[front].classList.remove("is-on");
@@ -518,27 +533,49 @@
 
     btn.addEventListener("click", function () { openLightbox(items[cur].i); });
 
-    /* Hovering holds the current one so it can be read and clicked. */
-    btn.addEventListener("pointerenter", function () { hovered = true;  clearTimeout(timer); holdBar(); });
-    btn.addEventListener("pointerleave", function () { hovered = false; runBar(); schedule(); });
-    btn.addEventListener("focus", function () { hovered = true;  clearTimeout(timer); holdBar(); });
-    btn.addEventListener("blur",  function () { hovered = false; runBar(); schedule(); });
+    /* Hovering holds the current one so it can be read and clicked.
+       Mouse and pen only: a touch fires pointerenter on tap, and the
+       matching pointerleave is not guaranteed, so on a phone the hold
+       could latch on and the reel would never move again. */
+    function pointerHold(on) {
+      return function (e) {
+        if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+        hovered = on;
+        sync();
+      };
+    }
+    btn.addEventListener("pointerenter", pointerHold(true));
+    btn.addEventListener("pointerleave", pointerHold(false));
+    /* Belt and braces: if a stray enter ever latches, the next touch
+       anywhere releases it. */
+    document.addEventListener("touchstart", function () {
+      if (hovered) { hovered = false; sync(); }
+    }, { passive: true });
+    btn.addEventListener("focusin",  function () { focused = true;  sync(); });
+    btn.addEventListener("focusout", function () { focused = false; sync(); });
 
-    /* Off-screen, in a background tab, or on another panel: stop entirely. */
+    /* Off-screen, in a background tab, or on another panel: stop entirely.
+       Every one of these routes through the same check, so no single
+       condition can restart it while another still says stop. */
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (es) {
         onScreen = es[0].isIntersecting;
-        if (onScreen) { runBar(); schedule(); } else { clearTimeout(timer); holdBar(); }
+        sync();
       }, { threshold: 0.2 }).observe(host);
     }
-    document.addEventListener("visibilitychange", function () {
-      if (document.hidden) { clearTimeout(timer); holdBar(); }
-      else { runBar(); schedule(); }
-    });
-    new MutationObserver(function () {
-      if (openPanel()) { runBar(); schedule(); }
+    document.addEventListener("visibilitychange", sync);
+    function sync() {
+      if (running()) { runBar(); schedule(); }
       else { clearTimeout(timer); holdBar(); }
-    }).observe(body, { attributes: true, attributeFilter: ["data-panel"] });
+    }
+    new MutationObserver(sync)
+      .observe(body, { attributes: true, attributeFilter: ["data-panel"] });
+    /* Opening and closing the lightbox is a class change on it and nothing
+       else, so this is what tells the reel to stop and start again. */
+    if (lbEl) {
+      new MutationObserver(sync)
+        .observe(lbEl, { attributes: true, attributeFilter: ["class"] });
+    }
 
     show(0);
   })();
