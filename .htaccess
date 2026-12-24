@@ -1,0 +1,42 @@
+# ──────────────────────────────────────────────────────────────
+# chakibkadi.com — Apache config for the InMotion server.
+#
+# The certificate is issued and https works. Without this file the
+# site also answers on plain http, and a browser puts "Not secure"
+# next to the address — not the first thing a client should read on
+# a portfolio. This sends every http request to the https copy.
+#
+# If anything ever goes wrong with it, delete this file: the site
+# does not need it to run.
+# ──────────────────────────────────────────────────────────────
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Both conditions have to fail before redirecting. The second one
+  # matters on shared hosting, where the certificate is often handled
+  # by a proxy in front of Apache: there %{HTTPS} reads "off" on a
+  # request that already arrived over https, and redirecting it again
+  # would loop forever.
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# The three files that change carry a ?v= number, so they can be
+# cached hard and still update the moment that number moves. The
+# images never change at all.
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css          "access plus 7 days"
+  ExpiresByType application/javascript "access plus 7 days"
+  ExpiresByType image/png         "access plus 1 year"
+  ExpiresByType image/jpeg        "access plus 1 year"
+  ExpiresByType image/svg+xml     "access plus 1 year"
+  # The page itself must not be cached, or a visitor keeps an old copy
+  # that points at old ?v= numbers and never sees any of this.
+  ExpiresByType text/html         "access plus 0 seconds"
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript image/svg+xml
+</IfModule>
