@@ -543,10 +543,25 @@
        of the rotation comes from the new list, so films arriving from his
        account join the reel without it restarting or blinking. */
     reelSync = function () {
+      var showing = items[cur] && items[cur].p;
       var next = itemsFrom(PROJECTS);
       if (!next.length) return;
       items = next;
-      if (cur >= items.length) cur = 0;
+
+      /* The still on screen is left where it is, so the counter under it
+         has to follow the film rather than the slot: ten new uploads land
+         at the top of the list and everything already showing shifts down
+         by ten. Without this the frame would be labelled with someone
+         else's number and the next turn would skip. */
+      var at = -1;
+      if (showing) {
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].p === showing ||
+              (showing.id && String(items[i].p.id) === String(showing.id))) { at = i; break; }
+        }
+      }
+      cur = at >= 0 ? at : 0;
+
       countEl.textContent = String(cur + 1).padStart(2, "0") + " / " +
                             String(items.length).padStart(2, "0");
       items.forEach(hydrateVimeo);
@@ -1018,8 +1033,24 @@
          is to leave the list we know is good exactly where it is. */
       if (merged.length <= PROJECTS.length) return;
 
+      /* Someone may be watching a film at this moment, and the list is
+         about to change under them: new uploads come in at the top, so
+         every film already open moves down the order. The lightbox holds a
+         position, not a film, so the position is translated to wherever
+         that same film now sits. Miss this and the next arrow steps from
+         where the film used to be — the viewer presses next and lands ten
+         films away. */
+      var wasOpen = current >= 0 ? PROJECTS[current] : null;
+
       PROJECTS = merged;
       window.PROJECTS = merged;
+
+      if (wasOpen) {
+        for (var i = 0; i < PROJECTS.length; i++) {
+          if (PROJECTS[i] === wasOpen ||
+              (wasOpen.id && String(PROJECTS[i].id) === String(wasOpen.id))) { current = i; break; }
+        }
+      }
 
       buildIndex();
       if (reelSync) reelSync();
