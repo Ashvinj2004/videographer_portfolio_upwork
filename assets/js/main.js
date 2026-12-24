@@ -20,6 +20,9 @@
   var isShort  = function () { return window.matchMedia("(max-height:680px) and (min-width:881px)").matches; };
 
   var PROJECTS = window.PROJECTS || [];
+  /* Set by buildReel once the reel exists; called by the Vimeo sync when
+     the account turns out to hold more films than data.js lists. */
+  var reelSync = null;
   var SHOWREEL = window.SHOWREEL || null;
   var CONTACT  = window.CONTACT  || {};
   var SERVICES = window.SERVICES || [];
@@ -184,9 +187,14 @@
     el._raf = requestAnimationFrame(run);
   }
 
-  (function buildIndex() {
+  /* Called once at load, and again if the Vimeo sync finds more films than
+     data.js lists. Every row is thrown away and rebuilt, so the listeners
+     go with the nodes they were attached to and nothing accumulates. */
+  function buildIndex() {
     var list = $("#projectIndex");
     if (!list) return;
+
+    list.innerHTML = "";
 
     if (!PROJECTS.length) {
       list.innerHTML = '<li class="row"><p style="color:var(--muted);padding:12px 0">Projects coming soon.</p></li>';
@@ -221,8 +229,13 @@
           cut && list.scrollTop + list.clientHeight >= list.scrollHeight - 2
         );
       };
-      list.addEventListener("scroll", more, { passive: true });
-      window.addEventListener("resize", more);
+      /* The rows are replaced on a rebuild but the list element is not, so
+         these are bound once and left alone. */
+      if (!list._cutBound) {
+        list._cutBound = true;
+        list.addEventListener("scroll", more, { passive: true });
+        window.addEventListener("resize", more);
+      }
       /* After layout, and again once webfonts have settled the row heights. */
       more();
       window.setTimeout(more, 300);
@@ -262,7 +275,7 @@
       });
       btn.addEventListener("click", function () { openLightbox(+btn.getAttribute("data-i")); });
     });
-  })();
+  }
 
   function clearHover() {
     if (still) still.classList.remove("is-on");
@@ -480,7 +493,7 @@
          a megabyte before the page has even settled and would stutter
          the entrance. The real player belongs to the lightbox, on click.
      ───────────────────────────────────────────────────────────── */
-  (function buildReel() {
+  function buildReel() {
     var host = $("#reel");
     if (!host || !PROJECTS.length) return;
 
@@ -508,18 +521,36 @@
       return ytStill(p.id, "mqdefault");
     }
 
-    var items = PROJECTS.map(function (p, i) {
-      return {
-        p: p, i: i,
-        art: artFor(p, i),
-        alt: altArtFor(p, i),
-        /* Last resort. A video with no stills at all would otherwise paint
-           a dead URL and leave the frame black, which is the one outcome
-           this whole thing exists to avoid. */
-        ph: "assets/img/placeholder-0" + ((i % 6) + 1) + ".svg"
-      };
-    });
+    function itemsFrom(list) {
+      return list.map(function (p, i) {
+        return {
+          p: p, i: i,
+          art: artFor(p, i),
+          alt: altArtFor(p, i),
+          /* Last resort. A video with no stills at all would otherwise paint
+             a dead URL and leave the frame black, which is the one outcome
+             this whole thing exists to avoid. */
+          ph: "assets/img/placeholder-0" + ((i % 6) + 1) + ".svg"
+        };
+      });
+    }
+
+    var items = itemsFrom(PROJECTS);
     if (!items.length) return;        /* nothing to show: stay hidden */
+
+    /* The Vimeo sync lands after this has started rotating. Swapping the
+       array is enough: the frame on screen is left alone and the next turn
+       of the rotation comes from the new list, so films arriving from his
+       account join the reel without it restarting or blinking. */
+    reelSync = function () {
+      var next = itemsFrom(PROJECTS);
+      if (!next.length) return;
+      items = next;
+      if (cur >= items.length) cur = 0;
+      countEl.textContent = String(cur + 1).padStart(2, "0") + " / " +
+                            String(items.length).padStart(2, "0");
+      items.forEach(hydrateVimeo);
+    };
 
     /* Vimeo publishes no fixed thumbnail address the way YouTube does, so
        its stills are fetched once from the public oEmbed endpoint and
@@ -717,7 +748,7 @@
     }
 
     show(0);
-  })();
+  }
 
   /* ── 8 · lightbox  (index -1 = showreel) ───────────────────── */
   var lb      = $("#lightbox");
@@ -828,4 +859,176 @@
     if (e.key === "2") go("projects");
     if (e.key === "3") go("contact");
   });
+
+  /* ── 9 · Vimeo sync ────────────────────────────────────────────
+     Chakib uploads to Vimeo; the site reads his account on load so a new
+     film appears here without anyone editing this project. The films in
+     data.js are not replaced by this — they are the floor. If the feed is
+     slow, blocked, offline or one day retired, the site shows exactly what
+     it showed before this existed, which is why the whole thing can fail
+     without anyone noticing.
+
+     Where a film is in both, data.js wins: those titles were written by
+     hand and read better than the upload names.
+     ───────────────────────────────────────────────────────────── */
+  var VIMEO_USER = window.VIMEO_USER || "";
+  /* Nothing on screen is waiting on this, so the budget is generous: the
+     two pages take about 1.7s cold on a desktop connection and a phone on
+     mobile data will want several times that. Past this it gives up for
+     the visit and the list stays as data.js has it. */
+  var SYNC_MS    = 8000;
+
+  /* "bladi hotel - HD 1080p" is a render preset, not a title. Strips the
+     export suffix and sentence-cases the rest, so an upload named in a
+     hurry still reads like a piece of work. Films listed in data.js never
+     reach this — their titles are already written. */
+  function tidyTitle(raw) {
+    var s = String(raw == null ? "" : raw).replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
+    s = s.replace(/\.(mp4|mov|m4v|avi|mkv)$/i, "");
+    s = s.replace(/\s*[-–—]+\s*(hd|fhd|uhd|4k|sd)?\s*\d{3,4}p\s*$/i, "");
+    s = s.replace(/\s*[-–—]+\s*(hd|fhd|uhd|4k)\s*$/i, "");
+    s = s.replace(/\s+/g, " ").trim();
+    if (!s) return "Untitled";
+
+    var small = { of:1, the:1, and:1, for:1, a:1, an:1, to:1, in:1, on:1, at:1, by:1, with:1, from:1 };
+    return s.toLowerCase().split(" ").map(function (w, i) {
+      if (i > 0 && small[w]) return w;
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    }).join(" ");
+  }
+
+  function titleKey(s) {
+    return String(s == null ? "" : s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  }
+
+  /* The feed pages at 20. Asks for the next page only when the last one
+     came back full, and stops at 5 either way: a runaway loop against
+     someone else's server is not a thing to ship. */
+  function fetchVimeo(user, done) {
+    var all = [], page = 1, settled = false;
+
+    var giveUp = window.setTimeout(function () { finish(null); }, SYNC_MS);
+    function finish(list) {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(giveUp);
+      done(list);
+    }
+
+    function next() {
+      fetch("https://vimeo.com/api/v2/user/" + encodeURIComponent(user) +
+            "/videos.json?page=" + page, { credentials: "omit" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (rows) {
+          if (settled) return;
+          if (!rows || !rows.length) return finish(all);
+          all = all.concat(rows);
+          if (rows.length < 20 || page >= 5) return finish(all);
+          page++;
+          next();
+        })
+        .catch(function () { finish(null); });
+    }
+    next();
+  }
+
+  /* Vimeo order, newest first — which is the order data.js is already in,
+     so nothing jumps when the feed arrives. */
+  function mergeVimeo(rows) {
+    var baked = {};
+    PROJECTS.forEach(function (p) {
+      if (p.type === "vimeo" && p.id) baked[String(p.id)] = p;
+    });
+
+    /* One film in the account has been uploaded twice, and listing it
+       twice would read as a fault in the site rather than a slip in the
+       library. Two uploads of one film carry the same name on Vimeo even
+       when the name here has been rewritten by hand, so the match is made
+       on the raw upload name and the copy that data.js already describes
+       is the one kept. Without a hand-written entry to prefer, the newest
+       upload wins, which is the one he is most likely to have meant. */
+    var pick = {};
+    rows.forEach(function (v) {
+      var id = String(v.id || ""), k = titleKey(v.title);
+      if (!id || !k) return;
+      if (!pick[k] || (baked[id] && !baked[pick[k]])) pick[k] = id;
+    });
+
+    /* A new upload that happens to land on a name already written by hand
+       is held back too — same reason, different route in. */
+    var claimed = {};
+    PROJECTS.forEach(function (p) {
+      if (p.title) claimed[titleKey(p.title)] = String(p.id);
+    });
+
+    var out = [], seen = {};
+    rows.forEach(function (v) {
+      var id = String(v.id || "");
+      if (!id || seen[id]) return;
+
+      var raw = titleKey(v.title);
+      if (raw && pick[raw] && pick[raw] !== id) return;
+
+      var mine = baked[id];
+      var key  = titleKey(mine ? mine.title : tidyTitle(v.title));
+      if (claimed[key] && claimed[key] !== id) return;
+      claimed[key] = id;
+      seen[id] = 1;
+
+      if (mine) { out.push(mine); return; }
+
+      var w = +v.width || 16, h = +v.height || 9;
+      out.push({
+        title: tidyTitle(v.title),
+        type: "vimeo",
+        id: id,
+        ratio: w + "/" + h,
+        poster: v.thumbnail_large || v.thumbnail_medium || "",
+        client: "", year: "", tags: ""
+      });
+    });
+
+    /* Anything in data.js the feed did not mention — a film set to private,
+       or the feed only returning part of the account — is kept rather than
+       quietly dropped. Better a stale row than a missing one. */
+    PROJECTS.forEach(function (p) {
+      if (p.type === "vimeo" && p.id && !seen[String(p.id)]) out.push(p);
+      else if (p.type !== "vimeo") out.push(p);
+    });
+
+    return out;
+  }
+
+  /* The list in data.js goes up immediately. Waiting on Vimeo first was
+     the obvious way to build this and the wrong one: the feed takes about
+     1.7 seconds cold, over two pages, and a portfolio that holds its own
+     work back for that long to ask a third party's permission has its
+     priorities backwards. So the known films render at once and the
+     account is read alongside them. */
+  buildIndex();
+  buildReel();
+
+  if (VIMEO_USER && typeof window.fetch === "function") {
+    fetchVimeo(VIMEO_USER, function (rows) {
+      if (!rows || !rows.length) return;
+
+      var merged = mergeVimeo(rows);
+      /* Only ever trades up. A merge shorter than the list already on
+         screen means something went wrong upstream, and the answer to that
+         is to leave the list we know is good exactly where it is. */
+      if (merged.length <= PROJECTS.length) return;
+
+      PROJECTS = merged;
+      window.PROJECTS = merged;
+
+      buildIndex();
+      if (reelSync) reelSync();
+
+      /* The reveal class is handed out when a panel is opened. Rows built
+         after that moment never got it, and would sit at zero opacity for
+         good — so if the list is already on screen, ink the new rows. */
+      var open = $('.panel[data-panel="projects"]');
+      if (open && open.classList.contains("is-active")) ink(open);
+    });
+  }
 })();

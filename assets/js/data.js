@@ -4,6 +4,30 @@
    This is the only file you need to edit. Everything else reads from it.
    ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------
+   VIMEO AUTO-SYNC
+   ------------------------------------------------------------------
+   The number in https://vimeo.com/user191654149 — Chakib's account.
+   On load the site reads that account and shows whatever is in it, so a
+   film he uploads appears here on its own and nobody has to touch this
+   file. The list below is the floor, not the whole list: if Vimeo is
+   slow, blocked or offline the site falls back to exactly these, which
+   is why the sync is allowed to fail quietly.
+
+   Films are shown newest first, the order Vimeo returns.
+
+   Set this to "" to turn the sync off and show only the list below.
+
+   Two things worth knowing:
+     · Only PUBLIC videos come back from this feed. Anything he sets to
+       private or password-protected will not appear.
+     · A film listed below keeps the title written here. Anything new
+       gets its Vimeo name, cleaned up ("bladi hotel - HD 1080p" becomes
+       "Bladi Hotel"), so he should name his uploads the way he wants
+       them read.
+   ------------------------------------------------------------------ */
+window.VIMEO_USER = "191654149";
+
 /* NOT IN USE. The "Watch the reel" button became "Watch videos" at the
    client's request and now opens the project list instead, so nothing
    reads this. Left here, rather than deleted, because restoring a
